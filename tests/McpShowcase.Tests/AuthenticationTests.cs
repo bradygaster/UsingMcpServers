@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json.Nodes;
 using McpShowcase.Server.Authentication;
-using Microsoft.Extensions.Configuration;
 using ModelContextProtocol.Client;
 using Xunit;
 
@@ -15,25 +14,10 @@ public sealed class AuthenticationTests
     // RFC 9728 inserts the well-known segment before the resource path; the MCP endpoint path is "/".
     private const string ResourceMetadataUrl = "http://localhost/.well-known/oauth-protected-resource/";
 
-    private static readonly (string Key, string Value)[] Protected =
-    [
-        ("Authentication:Enabled", "true"),
-        ("Authentication:Issuer", "https://issuer.showcase.test/"),
-        ("Authentication:Audience", "http://localhost/"),
-        ("Authentication:SigningKey", "synthetic-test-signing-key-0123456789abcdef"),
-    ];
+    private static readonly (string Key, string Value)[] Protected = TestAuthentication.Settings;
 
-    private static string MintToken(params (string Key, string Value)[] overrides)
-    {
-        var settings = Protected.ToDictionary(s => s.Key, s => (string?)s.Value);
-        foreach (var (key, value) in overrides)
-        {
-            settings[key] = value;
-        }
-
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        return ShowcaseAuthentication.MintDevelopmentToken(configuration);
-    }
+    private static string MintToken(params (string Key, string Value)[] overrides) =>
+        TestAuthentication.MintToken(overrides: overrides);
 
     private static Task<ShowcaseServer> StartProtectedAsync(string token) =>
         ShowcaseServer.StartAsync(configureServices: null, [new BearerHandler(token)], Protected);
@@ -133,14 +117,5 @@ public sealed class AuthenticationTests
         using var response = await PostToolsListAsync(http, token: null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    private sealed class BearerHandler(string token) : DelegatingHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            return base.SendAsync(request, cancellationToken);
-        }
     }
 }
