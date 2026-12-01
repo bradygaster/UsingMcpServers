@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace McpShowcase.Server.Progress;
@@ -10,7 +11,7 @@ public sealed class LongRunningTool
     [McpServerTool(Name = "long_running_task", Title = "Long-running task", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Simulates slow work (about 30 seconds by default), reporting progress after each step and stopping promptly when cancelled.")]
     public static async Task<string> RunAsync(
-        IProgress<ProgressNotificationValue> progress,
+        RequestContext<CallToolRequestParams> request,
         LongRunningTaskMonitor monitor,
         [Description("Number of steps (1-100).")] int steps = 10,
         [Description("Milliseconds per step (0-10000).")] int stepDelayMs = 3000,
@@ -25,12 +26,15 @@ public sealed class LongRunningTool
             {
                 await Task.Delay(stepDelayMs, cancellationToken);
                 completed = step;
-                progress.Report(new ProgressNotificationValue
+                if (request.Params?.ProgressToken is { } progressToken)
                 {
-                    Progress = step,
-                    Total = steps,
-                    Message = $"Step {step} of {steps}",
-                });
+                    // Awaited, unlike IProgress<T>.Report: a fire-and-forget final notification can lose
+                    // the race with the tools/call response, which closes the HTTP response stream (#66).
+                    await request.Server.NotifyProgressAsync(
+                        progressToken,
+                        new ProgressNotificationValue { Progress = step, Total = steps, Message = $"Step {step} of {steps}" },
+                        cancellationToken: cancellationToken);
+                }
             }
         }
         catch (OperationCanceledException)
