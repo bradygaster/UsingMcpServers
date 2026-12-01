@@ -1,7 +1,7 @@
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 
-namespace OneMpcServer.Tools;
+namespace TranslationTools.Tools;
 
 [McpServerToolType]
 public static class CodeSpeakTool
