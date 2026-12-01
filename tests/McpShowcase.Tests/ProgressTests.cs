@@ -1,0 +1,79 @@
+using System.Collections.Concurrent;
+using McpShowcase.Server.Progress;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
+using Xunit;
+
+namespace McpShowcase.Tests;
+
+public sealed class ProgressTests
+{
+    private sealed class CollectingProgress(Action<ProgressNotificationValue>? onReport = null) : IProgress<ProgressNotificationValue>
+    {
+        public ConcurrentQueue<ProgressNotificationValue> Values { get; } = new();
+
+        public void Report(ProgressNotificationValue value)
+        {
+            Values.Enqueue(value);
+            onReport?.Invoke(value);
+        }
+    }
+
+    [Fact]
+    public async Task LongRunningTask_ReportsOrderedIncreasingProgress()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await ShowcaseServer.StartAsync();
+        var progress = new CollectingProgress();
+
+        var result = await server.Client.CallToolAsync(
+            "long_running_task",
+            new Dictionary<string, object?> { ["steps"] = 6, ["stepDelayMs"] = 20 },
+            progress,
+            cancellationToken: ct);
+
+        Assert.NotEqual(true, result.IsError);
+        var values = await WaitForCountAsync(progress.Values, 6, ct);
+        Assert.Equal([1d, 2, 3, 4, 5, 6], values.Select(v => (double)v.Progress));
+        Assert.All(values, v => Assert.Equal(6, v.Total));
+        Assert.Equal("Step 6 of 6", values[^1].Message);
+    }
+
+    [Fact]
+    public async Task Cancelling_StopsTheToolWithinOneSecond()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await ShowcaseServer.StartAsync();
+        var monitor = server.Services.GetRequiredService<LongRunningTaskMonitor>();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var firstProgress = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var progress = new CollectingProgress(_ => firstProgress.TrySetResult());
+
+        var call = server.Client.CallToolAsync(
+            "long_running_task",
+            new Dictionary<string, object?> { ["steps"] = 100, ["stepDelayMs"] = 200 },
+            progress,
+            cancellationToken: cts.Token).AsTask();
+
+        await firstProgress.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        var cancelledAt = DateTimeOffset.UtcNow;
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+        var outcome = await monitor.Outcomes.ReadAsync(ct).AsTask().WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.True(outcome.Cancelled);
+        Assert.InRange(outcome.CompletedSteps, 1, 99);
+        Assert.True(outcome.EndedAt - cancelledAt < TimeSpan.FromSeconds(1), $"Tool stopped {(outcome.EndedAt - cancelledAt).TotalMilliseconds} ms after cancellation.");
+    }
+
+    private static async Task<ProgressNotificationValue[]> WaitForCountAsync(ConcurrentQueue<ProgressNotificationValue> values, int count, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (values.Count < count && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20, ct);
+        }
+
+        return values.ToArray();
+    }
+}
