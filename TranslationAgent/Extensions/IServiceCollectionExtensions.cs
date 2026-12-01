@@ -16,21 +16,20 @@ public static class IServiceCollectionExtensions
             {
                 ClientInfo = new()
                 {
-                    Name = "AspNetCoreSseClient",
+                    Name = "TranslationAgent",
                     Version = "1.0.0"
                 }
             };
 
-            var url = "http://localhost:5106/sse";
-
-            var clientTransport = new SseClientTransport(new()
+            var clientTransport = new HttpClientTransport(new()
             {
-                Name = "AspNetCoreSse",
-                Endpoint = new Uri(url)
+                Name = "TranslationTools",
+                Endpoint = new Uri("http://localhost:5106/"),
+                TransportMode = HttpTransportMode.StreamableHttp
             }, loggerFactory);
 
-            // Not ideal pattern but should be enough to get it working.
-            var mcpClient = McpClientFactory.CreateAsync(clientTransport, mcpClientOptions, loggerFactory).GetAwaiter().GetResult();
+            // Not ideal pattern but should be enough to get it working (#6 replaces it).
+            var mcpClient = McpClient.CreateAsync(clientTransport, mcpClientOptions, loggerFactory).GetAwaiter().GetResult();
 
             return mcpClient;
         });

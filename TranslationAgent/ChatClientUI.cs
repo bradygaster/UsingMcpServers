@@ -6,7 +6,7 @@ using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 namespace TranslationAgent;
 
 // The ChatClientUI class is responsible for interacting with the OpenAI chat client and handling user interface
-public class ChatClientUI(IChatClient chatClient, IMcpClient mcpClient)
+public class ChatClientUI(IChatClient chatClient, McpClient mcpClient)
 {
     public async Task RunAsync()
     {
