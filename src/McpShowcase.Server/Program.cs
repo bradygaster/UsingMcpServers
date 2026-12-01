@@ -1,5 +1,6 @@
 using McpShowcase.Server;
 using McpShowcase.Server.Features;
+using McpShowcase.Server.Headers;
 using ModelContextProtocol.AspNetCore;
 
 if (args.Contains("--stdio"))
@@ -31,6 +32,11 @@ builder.Services
     .AddShowcaseFeatures(builder.Configuration);
 
 var app = builder.Build();
+
+if (ShowcaseFeatureRegistration.IsEnabled(app.Configuration, "Headers"))
+{
+    app.UseMcpRequestHeaderLogging();
+}
 
 app.MapMcp();
 
