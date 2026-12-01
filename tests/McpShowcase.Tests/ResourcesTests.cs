@@ -18,7 +18,7 @@ public sealed class ResourcesTests
         await using var server = await ShowcaseServer.StartAsync();
 
         var resources = await server.Client.ListResourcesAsync(cancellationToken: ct);
-        Assert.Equal(["showcase://about", ShowcaseResources.GuideUri, ShowcaseResources.LogoUri], resources.Select(r => r.Uri).Order(StringComparer.Ordinal));
+        Assert.Equal(["showcase://about", ShowcaseResources.GuideUri, ShowcaseResources.LogoUri, ShowcaseResources.MeUri], resources.Select(r => r.Uri).Order(StringComparer.Ordinal));
 
         var guide = resources.Single(r => r.Uri == ShowcaseResources.GuideUri).ProtocolResource;
         Assert.Equal([Role.User, Role.Assistant], guide.Annotations!.Audience);

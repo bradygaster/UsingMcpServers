@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using McpShowcase.Server.Caching;
 using McpShowcase.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
@@ -93,7 +94,10 @@ public sealed class FiltersFeature : IShowcaseFeature
                 filters.AddListToolsFilter(next => async (context, cancellationToken) =>
                 {
                     var result = await next(context, cancellationToken);
-                    result.CacheScope = CacheScope.Private;
+                    if (CachingFeature.IsModern(context.JsonRpcRequest, context.Server))
+                    {
+                        result.CacheScope = CacheScope.Private;
+                    }
                     return result;
                 });
             })
