@@ -40,10 +40,14 @@ public sealed class ShowcaseServer : IAsyncDisposable
     /// <summary>Connects an additional client, for example one pinned to an older protocol revision.</summary>
     public Task<McpClient> ConnectAsync(McpClientOptions options) => ConnectAsync(_factory, options);
 
+    /// <summary>Connects an additional client whose HTTP pipeline includes <paramref name="handlers"/>, for observing outgoing requests.</summary>
+    public Task<McpClient> ConnectAsync(McpClientOptions? options, params DelegatingHandler[] handlers) =>
+        ConnectAsync(_factory, options, handlers);
+
     /// <summary>Raw HTTP access to the MCP endpoint for wire-level assertions.</summary>
     public HttpClient CreateHttpClient() => _factory.CreateClient();
 
-    private static Task<McpClient> ConnectAsync(WebApplicationFactory<Program> factory, McpClientOptions? options)
+    private static Task<McpClient> ConnectAsync(WebApplicationFactory<Program> factory, McpClientOptions? options, params DelegatingHandler[] handlers)
     {
         var transport = new HttpClientTransport(
             new HttpClientTransportOptions
@@ -51,7 +55,7 @@ public sealed class ShowcaseServer : IAsyncDisposable
                 Endpoint = new Uri(factory.Server.BaseAddress, "/"),
                 TransportMode = HttpTransportMode.StreamableHttp,
             },
-            factory.CreateClient(),
+            handlers.Length == 0 ? factory.CreateClient() : factory.CreateDefaultClient(handlers),
             ownsHttpClient: true);
 
         return McpClient.CreateAsync(transport, options, cancellationToken: Xunit.TestContext.Current.CancellationToken);
