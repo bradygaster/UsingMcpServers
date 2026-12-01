@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 
 namespace McpShowcase.Tests;
@@ -23,13 +24,22 @@ public sealed class ShowcaseServer : IAsyncDisposable
     /// <summary>The server's service provider, for observing server-side state in tests.</summary>
     public IServiceProvider Services => _factory.Services;
 
-    public static async Task<ShowcaseServer> StartAsync(params (string Key, string Value)[] settings)
+    public static Task<ShowcaseServer> StartAsync(params (string Key, string Value)[] settings) =>
+        StartAsync(configureServices: null, settings);
+
+    /// <summary>Starts the server with extra service registrations, for example an in-memory telemetry exporter.</summary>
+    public static async Task<ShowcaseServer> StartAsync(Action<IServiceCollection>? configureServices, params (string Key, string Value)[] settings)
     {
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             foreach (var (key, value) in settings)
             {
                 b.UseSetting(key, value);
+            }
+
+            if (configureServices is not null)
+            {
+                b.ConfigureServices(configureServices);
             }
         });
 
