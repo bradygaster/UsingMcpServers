@@ -30,6 +30,18 @@ public sealed class ShowcaseServer : IAsyncDisposable
             }
         });
 
+        var client = await ConnectAsync(factory, options: null);
+        return new ShowcaseServer(factory, client);
+    }
+
+    /// <summary>Connects an additional client, for example one pinned to an older protocol revision.</summary>
+    public Task<McpClient> ConnectAsync(McpClientOptions options) => ConnectAsync(_factory, options);
+
+    /// <summary>Raw HTTP access to the MCP endpoint for wire-level assertions.</summary>
+    public HttpClient CreateHttpClient() => _factory.CreateClient();
+
+    private static Task<McpClient> ConnectAsync(WebApplicationFactory<Program> factory, McpClientOptions? options)
+    {
         var transport = new HttpClientTransport(
             new HttpClientTransportOptions
             {
@@ -39,8 +51,7 @@ public sealed class ShowcaseServer : IAsyncDisposable
             factory.CreateClient(),
             ownsHttpClient: true);
 
-        var client = await McpClient.CreateAsync(transport, cancellationToken: Xunit.TestContext.Current.CancellationToken);
-        return new ShowcaseServer(factory, client);
+        return McpClient.CreateAsync(transport, options, cancellationToken: Xunit.TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync()

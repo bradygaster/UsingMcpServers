@@ -9,7 +9,7 @@ Research date: **2026-12-01**. Issue: [#25](https://github.com/bradygaster/Using
 | Spec status | SEP-3415 is **Final**. Spec PR [modelcontextprotocol/modelcontextprotocol#3415](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3415) merged 2026-11-19. |
 | Extension ID | `io.modelcontextprotocol/events`, protocol revision `2026-07-28` and later |
 | C# SDK support | **Not available.** Latest release [v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.0) (2026-11-07) ships no Events package or API. Tracking issue [modelcontextprotocol/csharp-sdk#2038](https://github.com/modelcontextprotocol/csharp-sdk/issues/2038) is **open** (last updated 2026-11-23, no comments, no linked PR found). |
-| This repo's pinned SDK | `ModelContextProtocol` / `ModelContextProtocol.AspNetCore` `0.3.0-preview.3` (no Events support; predates `2026-07-28`). |
+| This repo's pinned SDK | `ModelContextProtocol` / `ModelContextProtocol.AspNetCore` `2.4.0` (no Events support). |
 | Copilot surfaces | **Untested** on all three surfaces (see below). No public Copilot CLI release note or issue mentions `io.modelcontextprotocol/events`. |
 
 Per the issue contract, the Events extension is **not** hand-implemented here.

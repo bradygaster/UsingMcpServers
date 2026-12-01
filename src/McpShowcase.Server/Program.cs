@@ -1,3 +1,4 @@
+using McpShowcase.Server;
 using McpShowcase.Server.Features;
 using ModelContextProtocol.AspNetCore;
 
@@ -10,7 +11,7 @@ if (args.Contains("--stdio"))
     host.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 
     host.Services
-        .AddMcpServer()
+        .AddMcpServer(ShowcaseServerInfo.Configure)
         .WithStdioServerTransport()
         .AddShowcaseFeatures(host.Configuration);
 
@@ -21,7 +22,7 @@ if (args.Contains("--stdio"))
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddMcpServer()
+    .AddMcpServer(ShowcaseServerInfo.Configure)
     .WithHttpTransport(options =>
     {
         // 2026-07-28 clients are served statelessly; initialize-era clients get a session.
