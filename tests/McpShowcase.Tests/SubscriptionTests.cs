@@ -130,7 +130,7 @@ public sealed class SubscriptionTests
     [Fact]
     public async Task DisabledFeatures_AreNotAdvertisedOrGranted()
     {
-        await using var server = await ShowcaseServer.StartAsync(("Features:Resources", "false"), ("Features:Prompts", "false"));
+        await using var server = await ShowcaseServer.StartAsync(("Features:Resources", "false"), ("Features:Prompts", "false"), ("Features:Apps", "false"));
         Assert.Null(server.Client.ServerCapabilities.Resources);
         Assert.Null(server.Client.ServerCapabilities.Prompts);
 

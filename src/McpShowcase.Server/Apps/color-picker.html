@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<title>Showcase color picker</title>
+<style>
+  body {
+    margin: 0;
+    padding: 12px;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--color-text-primary, CanvasText);
+    background: var(--color-background-primary, Canvas);
+  }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .swatch {
+    width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .swatch[aria-pressed="true"] { border-color: var(--color-text-primary, CanvasText); }
+  #preview { width: 100%; height: 40px; border-radius: 6px; margin: 8px 0; }
+  #status { font-size: 0.9em; color: var(--color-text-secondary, GrayText); min-height: 1.2em; }
+</style>
+</head>
+<body>
+<strong>Pick a color</strong>
+<div class="swatches" id="swatches"></div>
+<div id="preview"></div>
+<button id="apply">Apply</button>
+<p id="status">Waiting for the host…</p>
+<script>
+  // Minimal MCP Apps view (spec 2026-01-26): JSON-RPC 2.0 over postMessage with the host.
+  const PALETTE = ["#3366ff", "#22aa55", "#ff8800", "#cc2244", "#8844cc", "#222222"];
+  let selected = PALETTE[0];
+  let nextId = 1;
+  const pending = new Map();
+
+  const status = (text) => { document.getElementById("status").textContent = text; };
+  const send = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  const request = (method, params) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    send({ id, method, params });
+  });
+  const notify = (method, params) => send({ method, params });
+
+  function select(color) {
+    selected = color;
+    document.getElementById("preview").style.background = color;
+    for (const swatch of document.querySelectorAll(".swatch")) {
+      swatch.setAttribute("aria-pressed", String(swatch.dataset.color === color));
+    }
+  }
+
+  for (const color of PALETTE) {
+    const swatch = document.createElement("button");
+    swatch.className = "swatch";
+    swatch.dataset.color = color;
+    swatch.title = color;
+    swatch.style.background = color;
+    swatch.onclick = () => select(color);
+    document.getElementById("swatches").append(swatch);
+  }
+  select(selected);
+
+  window.addEventListener("message", (event) => {
+    const message = event.data;
+    if (!message || message.jsonrpc !== "2.0") return;
+
+    if (message.id !== undefined && !message.method && pending.has(message.id)) {
+      const { resolve, reject } = pending.get(message.id);
+      pending.delete(message.id);
+      message.error ? reject(message.error) : resolve(message.result);
+      return;
+    }
+
+    switch (message.method) {
+      case "ui/notifications/tool-input": {
+        const initial = message.params?.arguments?.initial;
+        if (typeof initial === "string" && PALETTE.includes(initial.toLowerCase())) select(initial.toLowerCase());
+        status(`Tool input received (initial: ${initial ?? "none"}).`);
+        break;
+      }
+      case "ui/notifications/tool-result":
+        status(`Tool result: ${message.params?.content?.[0]?.text ?? "(no text)"}`);
+        break;
+      case "ui/resource-teardown":
+      case "ping":
+        send({ id: message.id, result: {} });
+        break;
+    }
+  });
+
+  document.getElementById("apply").onclick = async () => {
+    status(`Applying ${selected}…`);
+    try {
+      const result = await request("tools/call", { name: "apply_color", arguments: { color: selected } });
+      status(result?.content?.[0]?.text ?? "Applied.");
+    } catch (error) {
+      status(`Error: ${error?.message ?? error}`);
+    }
+  };
+
+  (async () => {
+    const result = await request("ui/initialize", {
+      appInfo: { name: "showcase-color-picker", version: "1.0.0" },
+      appCapabilities: { availableDisplayModes: ["inline"] },
+      protocolVersion: "2026-01-26",
+    });
+    notify("ui/notifications/initialized", {});
+    status(`Connected to ${result?.hostInfo?.name ?? "host"}.`);
+    const { width, height } = document.documentElement.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(width), height: Math.ceil(height) });
+  })();
+</script>
+</body>
+</html>
