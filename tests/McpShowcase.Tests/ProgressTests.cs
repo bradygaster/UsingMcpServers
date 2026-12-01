@@ -68,6 +68,7 @@ public sealed class ProgressTests
     [Fact]
     public async Task Cancelling_StopsTheToolWithinOneSecond()
     {
+        Assert.SkipWhen(ProtocolRevision.IsLegacy, "Known failure on 2025-11-25: the SDK client never sends notifications/cancelled for streamed calls (#87).");
         var ct = TestContext.Current.CancellationToken;
         await using var server = await ShowcaseServer.StartAsync();
         var monitor = server.Services.GetRequiredService<LongRunningTaskMonitor>();

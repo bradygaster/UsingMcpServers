@@ -53,6 +53,7 @@ public sealed class ProtocolNegotiationTests
     [InlineData(Legacy, Legacy)]
     public async Task ModernAndInitializeEraClients_CanListAndCallTools(string? pinnedVersion, string expectedVersion)
     {
+        Assert.SkipWhen(pinnedVersion is null && ProtocolRevision.Pinned is not null, "N/A: the suite pins every unpinned client.");
         var ct = TestContext.Current.CancellationToken;
         await using var server = await ShowcaseServer.StartAsync();
         await using var client = await server.ConnectAsync(new McpClientOptions { ProtocolVersion = pinnedVersion });

@@ -59,7 +59,7 @@ public sealed class FilterTests
         Assert.Contains(aliceTools, t => t.Name == "admin_report");
         Assert.DoesNotContain(bobResult.Tools, t => t.Name == "admin_report");
         Assert.Contains(bobResult.Tools, t => t.Name == "whoami");
-        Assert.Equal(CacheScope.Private, bobResult.CacheScope);
+        Assert.Equal(ProtocolRevision.IsLegacy ? null : CacheScope.Private, bobResult.CacheScope);
     }
 
     [Fact]

@@ -60,6 +60,7 @@ public sealed class ResourcesTests
     [InlineData("showcase://nothing-here")]
     public async Task MissingResource_IsInvalidParams_OnModernProtocol(string uri)
     {
+        ProtocolRevision.RequireModern("the InvalidParams error for missing resources");
         var ct = TestContext.Current.CancellationToken;
         await using var server = await ShowcaseServer.StartAsync();
 
@@ -83,6 +84,7 @@ public sealed class ResourcesTests
     [Fact]
     public async Task ModernClient_GetsResourceUpdated_ThroughSubscriptionsListen()
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         var ct = TestContext.Current.CancellationToken;
         await using var server = await ShowcaseServer.StartAsync();
         const string uri = "showcase://notes/todo";

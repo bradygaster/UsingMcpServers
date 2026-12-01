@@ -73,7 +73,7 @@ public sealed class CachingTests
 
         var result = await client.ReadResourceAsync(ShowcaseResources.MeUri, cancellationToken: ct);
 
-        Assert.Equal(CacheScope.Private, result.CacheScope);
+        Assert.Equal(ProtocolRevision.IsLegacy ? null : CacheScope.Private, result.CacheScope);
         Assert.Equal("You are anonymous.", Assert.IsType<TextResourceContents>(Assert.Single(result.Contents)).Text);
     }
 

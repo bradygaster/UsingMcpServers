@@ -23,3 +23,8 @@ jobs:
 
       - name: Test
         run: dotnet test --solution TranslationAgent.sln -c Release --no-build
+
+      - name: Test (2025-11-25 clients)
+        run: dotnet test --solution TranslationAgent.sln -c Release --no-build
+        env:
+          MCP_TEST_PROTOCOL_VERSION: "2025-11-25"
