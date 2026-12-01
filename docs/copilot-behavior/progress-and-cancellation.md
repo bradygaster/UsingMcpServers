@@ -12,7 +12,7 @@ Covers issue #14. Demo code is in `src/McpShowcase.Server/Progress/` (feature fl
 
 | Test | Asserts |
 |---|---|
-| `LongRunningTask_ReportsOrderedIncreasingProgress` | Six notifications arrive in order (1…6), each with `total` 6 and a message. |
+| `LongRunningTask_ReportsProgressForEveryStep` | Six notifications (1…6), each with `total` 6 and a message. The server sends them in order, but the SDK client can invoke `IProgress` callbacks concurrently, so callers must not rely on arrival order (#57). |
 | `Cancelling_StopsTheToolWithinOneSecond` | Cancelling the client token after the first notification ends the server-side run, recorded as cancelled, in under one second. |
 
 ## Copilot surface behavior

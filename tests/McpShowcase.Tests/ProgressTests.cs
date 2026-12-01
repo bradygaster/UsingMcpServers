@@ -20,7 +20,7 @@ public sealed class ProgressTests
     }
 
     [Fact]
-    public async Task LongRunningTask_ReportsOrderedIncreasingProgress()
+    public async Task LongRunningTask_ReportsProgressForEveryStep()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var server = await ShowcaseServer.StartAsync();
@@ -33,7 +33,9 @@ public sealed class ProgressTests
             cancellationToken: ct);
 
         Assert.NotEqual(true, result.IsError);
-        var values = await WaitForCountAsync(progress.Values, 6, ct);
+        // The server sends notifications in order, but the SDK client may invoke IProgress callbacks
+        // concurrently, so arrival order is not guaranteed (#57). Assert the reported set instead.
+        var values = (await WaitForCountAsync(progress.Values, 6, ct)).OrderBy(v => v.Progress).ToArray();
         Assert.Equal([1d, 2, 3, 4, 5, 6], values.Select(v => (double)v.Progress));
         Assert.All(values, v => Assert.Equal(6, v.Total));
         Assert.Equal("Step 6 of 6", values[^1].Message);
