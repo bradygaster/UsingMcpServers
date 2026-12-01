@@ -22,5 +22,13 @@ builder.Services.AddSingleton<ChatClientUI>();
 var app = builder.Build();
 
 // Run the application
-var chatClientUi = app.Services.GetRequiredService<ChatClientUI>();
-await chatClientUi.RunAsync();
+try
+{
+    var chatClientUi = app.Services.GetRequiredService<ChatClientUI>();
+    await chatClientUi.RunAsync();
+}
+finally
+{
+    // Disposes the MCP client created by McpClientProvider.
+    await ((IAsyncDisposable)app).DisposeAsync();
+}

@@ -1,37 +1,38 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
+using TranslationAgent;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
 public static class IServiceCollectionExtensions
 {
+    public const string EndpointConfigurationKey = "McpServer:Endpoint";
+
     public static IServiceCollection AddMcpClient(this IServiceCollection services)
     {
-        services.AddTransient(sp =>
+        services.AddSingleton(sp =>
         {
             var loggerFactory = sp.GetRequiredService<ILoggerFactory>();
+            var endpoint = sp.GetRequiredService<IConfiguration>()[EndpointConfigurationKey]
+                ?? throw new InvalidOperationException($"Configuration value '{EndpointConfigurationKey}' is required.");
 
-            McpClientOptions mcpClientOptions = new()
+            return new McpClientProvider(cancellationToken =>
             {
-                ClientInfo = new()
+                var transport = new HttpClientTransport(new()
                 {
-                    Name = "TranslationAgent",
-                    Version = "1.0.0"
-                }
-            };
+                    Name = "TranslationTools",
+                    Endpoint = new Uri(endpoint),
+                    TransportMode = HttpTransportMode.StreamableHttp
+                }, loggerFactory);
 
-            var clientTransport = new HttpClientTransport(new()
-            {
-                Name = "TranslationTools",
-                Endpoint = new Uri("http://localhost:5106/"),
-                TransportMode = HttpTransportMode.StreamableHttp
-            }, loggerFactory);
+                McpClientOptions options = new()
+                {
+                    ClientInfo = new() { Name = "TranslationAgent", Version = "1.0.0" }
+                };
 
-            // Not ideal pattern but should be enough to get it working (#6 replaces it).
-            var mcpClient = McpClient.CreateAsync(clientTransport, mcpClientOptions, loggerFactory).GetAwaiter().GetResult();
-
-            return mcpClient;
+                return McpClient.CreateAsync(transport, options, loggerFactory, cancellationToken);
+            });
         });
 
         return services;

@@ -1,12 +1,11 @@
 ﻿using Microsoft.Extensions.AI;
-using ModelContextProtocol.Client;
 using System.Text;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace TranslationAgent;
 
 // The ChatClientUI class is responsible for interacting with the OpenAI chat client and handling user interface
-public class ChatClientUI(IChatClient chatClient, McpClient mcpClient)
+public class ChatClientUI(IChatClient chatClient, McpClientProvider mcpClientProvider)
 {
     public async Task RunAsync()
     {
@@ -44,6 +43,7 @@ public class ChatClientUI(IChatClient chatClient, McpClient mcpClient)
             new ChatMessage(ChatRole.System, "You are a helpful assistant translator who knows a handful of languages - not just any language. Each language you know is represented by an individual tool. When users provide strings to be translated, use all of the tools you have so the user can see the string translated into all three languages."),
             new ChatMessage(ChatRole.User, prompt)
         ];
+        var mcpClient = await mcpClientProvider.GetClientAsync();
         var tools = await mcpClient.ListToolsAsync();
         var options = new ChatOptions
         {
