@@ -14,13 +14,14 @@ public static class IHostApplicationBuilderExtensions
         var endpoint = new Uri(endpointValue);
         var client = new AzureOpenAIClient(endpoint, new DefaultAzureCredential());
 
-        var chatClient =
-            new ChatClientBuilder(
-                client.GetChatClient(modelName).AsIChatClient())
-                .UseFunctionInvocation()
-                .Build();
+        var chatClient = BuildChatClient(client.GetChatClient(modelName).AsIChatClient());
 
         builder.Services.AddSingleton(chatClient);
         return builder;
     }
+
+    public static IChatClient BuildChatClient(IChatClient innerClient) =>
+        new ChatClientBuilder(innerClient)
+            .UseFunctionInvocation()
+            .Build();
 }
