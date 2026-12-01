@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using McpShowcase.Server.Progress;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 using Xunit;
 
 namespace McpShowcase.Tests;
@@ -24,18 +27,39 @@ public sealed class ProgressTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var server = await ShowcaseServer.StartAsync();
-        var progress = new CollectingProgress();
+        var received = new ConcurrentQueue<ProgressNotificationValue>();
+        const string token = "every-step";
+
+        // CallToolAsync(..., IProgress) disposes its progress handler as soon as the response arrives, so a
+        // notification still being dispatched can be dropped (#66). A session-scoped handler outlives the call.
+        await using var handler = server.Client.RegisterNotificationHandler(NotificationMethods.ProgressNotification, (notification, _) =>
+        {
+            var p = JsonSerializer.Deserialize<ProgressNotificationParams>(notification.Params, McpJsonUtilities.DefaultOptions);
+            if (p?.ProgressToken.ToString() == token)
+            {
+                received.Enqueue(p.Progress);
+            }
+
+            return default;
+        });
 
         var result = await server.Client.CallToolAsync(
-            "long_running_task",
-            new Dictionary<string, object?> { ["steps"] = 6, ["stepDelayMs"] = 20 },
-            progress,
-            cancellationToken: ct);
+            new CallToolRequestParams
+            {
+                Name = "long_running_task",
+                Arguments = new Dictionary<string, JsonElement>
+                {
+                    ["steps"] = JsonSerializer.SerializeToElement(6),
+                    ["stepDelayMs"] = JsonSerializer.SerializeToElement(20),
+                },
+                Meta = new JsonObject { ["progressToken"] = token },
+            },
+            ct);
 
         Assert.NotEqual(true, result.IsError);
         // The server sends notifications in order, but the SDK client may invoke IProgress callbacks
         // concurrently, so arrival order is not guaranteed (#57). Assert the reported set instead.
-        var values = (await WaitForCountAsync(progress.Values, 6, ct)).OrderBy(v => v.Progress).ToArray();
+        var values = (await WaitForCountAsync(received, 6, ct)).OrderBy(v => v.Progress).ToArray();
         Assert.Equal([1d, 2, 3, 4, 5, 6], values.Select(v => (double)v.Progress));
         Assert.All(values, v => Assert.Equal(6, v.Total));
         Assert.Equal("Step 6 of 6", values[^1].Message);
