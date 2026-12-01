@@ -25,7 +25,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 if (args.Contains("--mint-dev-token"))
 {
-    Console.WriteLine(ShowcaseAuthentication.MintDevelopmentToken(builder.Configuration));
+    // --mint-dev-token [--subject <sub>] [--role <role>]...
+    var subject = args.SkipWhile(a => a != "--subject").Skip(1).FirstOrDefault() ?? "showcase-user";
+    var roles = args.Zip(args.Skip(1)).Where(p => p.First == "--role").Select(p => p.Second).ToArray();
+    Console.WriteLine(ShowcaseAuthentication.MintDevelopmentToken(builder.Configuration, subject, lifetime: null, roles));
     return;
 }
 

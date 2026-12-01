@@ -15,7 +15,10 @@ internal static class TestAuthentication
         ("Authentication:SigningKey", "synthetic-test-signing-key-0123456789abcdef"),
     ];
 
-    public static string MintToken(string subject = "showcase-user", params (string Key, string Value)[] overrides)
+    public static string MintToken(string subject = "showcase-user", params (string Key, string Value)[] overrides) =>
+        MintToken(subject, [], overrides);
+
+    public static string MintToken(string subject, string[] roles, params (string Key, string Value)[] overrides)
     {
         var settings = Settings.ToDictionary(s => s.Key, s => (string?)s.Value);
         foreach (var (key, value) in overrides)
@@ -24,7 +27,7 @@ internal static class TestAuthentication
         }
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        return ShowcaseAuthentication.MintDevelopmentToken(configuration, subject);
+        return ShowcaseAuthentication.MintDevelopmentToken(configuration, subject, lifetime: null, roles);
     }
 }
 
