@@ -7,6 +7,7 @@ Covers issue #14. Demo code is in `src/McpShowcase.Server/Progress/` (feature fl
 `long_running_task(steps = 10, stepDelayMs = 3000)` runs for about 30 seconds by default.
 
 - The tool reads the request's `progressToken` from `RequestContext<CallToolRequestParams>` and sends each step with the awaited `McpSession.NotifyProgressAsync`, as a `notifications/progress` message with `progress`, `total` and `message`. If the client sends no token, nothing is sent. The SDK can also bind an `IProgress<ProgressNotificationValue>` parameter, but its `Report` is fire-and-forget: a tool that returns right after its last `Report` can lose that notification to the `tools/call` response, which closes the HTTP response stream (#66).
+- The client side has a matching race. The C# SDK's `CallToolAsync(..., IProgress<T>)` disposes its progress handler as soon as the response arrives, so a notification still being dispatched can be dropped. When every notification matters, send your own `progressToken` in `_meta` and register a session-scoped `notifications/progress` handler with `RegisterNotificationHandler`, as `ProgressTests` does (#66).
 - The SDK binds a `CancellationToken` parameter. It fires on `notifications/cancelled` (session-based clients) or when the request's HTTP stream closes (stateless `2026-07-28` clients).
 - `LongRunningTaskMonitor` records whether each run completed or was cancelled, so tests can observe the server side.
 
