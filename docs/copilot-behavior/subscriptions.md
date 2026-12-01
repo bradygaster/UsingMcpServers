@@ -52,8 +52,8 @@ and read the stream with `RegisterNotificationHandler`.
 Known limitations:
 
 - **Initialize-era clients get no fixture events.** Streams exist only on `2026-07-28` and later.
-  Older clients see `resources.subscribe` advertised, but this server doesn't implement
-  `resources/subscribe`.
+  Older clients can use `resources/subscribe` for resource updates from `update_note` (see
+  [resources.md](resources.md)), but `subscriptions_publish` only reaches listen streams.
 - **Noisy SDK log on client cancel.** When a client closes the stream, the SDK logs
   `method 'subscriptions/listen' request handler failed` with an `OperationCanceledException`.
   It does this for any cancelled long-running request, and it's harmless: the stream did close (the
