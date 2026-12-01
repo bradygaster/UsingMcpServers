@@ -93,3 +93,7 @@ Enabling beta tools exposed both. Calling `beta_word_count` with `the quick brow
   tools to a user or session.
 - A `2026-07-28` client that doesn't open a listen stream (or doesn't opt in to `toolsListChanged`)
   isn't told. It sees the change only the next time it lists tools.
+- A `2025-11-25` HTTP session gets `list_changed` on its standalone GET stream. The SDK server
+  silently drops a notification sent before that stream connects, and the SDK client opens it in
+  the background after `initialize`. The tests wait for the stream first
+  (`LegacySession.WaitForStandaloneStreamAsync`, see #77).

@@ -109,6 +109,7 @@ public sealed class ResourcesTests
         await using var client = await server.ConnectAsync(new McpClientOptions { ProtocolVersion = Legacy });
         const string uri = "showcase://notes/welcome";
         Assert.True(client.ServerCapabilities.Resources?.Subscribe);
+        await LegacySession.WaitForStandaloneStreamAsync(client);
 
         var updates = System.Threading.Channels.Channel.CreateUnbounded<string>();
         var subscription = await client.SubscribeToResourceAsync(uri, (n, _) =>

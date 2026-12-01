@@ -50,6 +50,7 @@ public sealed class DynamicToolsTests
         await using var client = await server.ConnectAsync(new McpClientOptions { ProtocolVersion = "2025-11-25" });
         Assert.Equal("2025-11-25", client.NegotiatedProtocolVersion);
         Assert.True(client.ServerCapabilities.Tools?.ListChanged);
+        await LegacySession.WaitForStandaloneStreamAsync(client);
 
         var received = Channel.CreateUnbounded<JsonRpcNotification>();
         await using var handler = client.RegisterNotificationHandler(NotificationMethods.ToolListChangedNotification, (n, _) =>
