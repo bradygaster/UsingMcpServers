@@ -5,8 +5,8 @@ doesn't send a nested `elicitation/create` request. It returns an `InputRequired
 (`resultType: "input_required"`) carrying `inputRequests` and an opaque `requestState`. The client
 fulfills the requests and retries the original request with a new JSON-RPC id, echoing
 `requestState` and adding `inputResponses`. The `Mrtr` feature (`Features:Mrtr`,
-`src/McpShowcase.Server/Mrtr/`) owns these demos. Rich form fields and URL-mode elicitation belong
-to #19.
+`src/McpShowcase.Server/Mrtr/`) owns these demos. Rich form fields and URL-mode elicitation are in
+[elicitation.md](elicitation.md) (#19).
 
 ## Server behavior (MCP C# SDK 2.4.0)
 

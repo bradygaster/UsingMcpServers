@@ -1,5 +1,6 @@
 using McpShowcase.Server;
 using McpShowcase.Server.Authentication;
+using McpShowcase.Server.Elicitation;
 using McpShowcase.Server.Features;
 using McpShowcase.Server.Headers;
 using ModelContextProtocol.AspNetCore;
@@ -52,6 +53,12 @@ var app = builder.Build();
 if (ShowcaseFeatureRegistration.IsEnabled(app.Configuration, "Headers"))
 {
     app.UseMcpRequestHeaderLogging();
+}
+
+if (ShowcaseFeatureRegistration.IsEnabled(app.Configuration, "Elicitation"))
+{
+    // The browser page a URL-mode elicitation sends the user to. It's outside MCP auth on purpose: the user opens it directly.
+    app.MapOutOfBandConnectionPages();
 }
 
 if (authenticationEnabled)
