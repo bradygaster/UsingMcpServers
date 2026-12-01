@@ -13,9 +13,12 @@
     <PackageReference Include="ModelContextProtocol.Extensions.Skills" />
     <PackageReference Include="ModelContextProtocol.Extensions.Tasks" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
-    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\McpShowcase.ServiceDefaults\McpShowcase.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

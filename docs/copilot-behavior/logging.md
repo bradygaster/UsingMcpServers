@@ -27,8 +27,8 @@ The result says which level, if any, the client asked for.
 Every event goes to the server's own logs:
 
 - The console, or stderr in `--stdio` mode.
-- OpenTelemetry logs, with formatted messages. They're exported over OTLP when
-  `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+- OpenTelemetry logs, with formatted messages. `McpShowcase.ServiceDefaults` exports them over
+  OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (Aspire sets it).
 
 An event also goes to the client as `notifications/message` when it's at or above the level the
 client asked for. `Logging/ClientLogger.cs` does this. It's an `ILogger` that:

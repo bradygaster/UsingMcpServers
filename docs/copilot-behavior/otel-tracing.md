@@ -18,8 +18,9 @@ The `Telemetry` feature (`Features:Telemetry`, `src/McpShowcase.Server/Telemetry
 
 - **OpenTelemetry tracing** (`TelemetryFeature.cs`): `AddOpenTelemetry().WithTracing(...)` with
   `AddSource("Experimental.ModelContextProtocol")` and ASP.NET Core instrumentation. The OTLP
-  exporter is added only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so the server runs quietly
-  without a collector.
+  exporter comes from `McpShowcase.ServiceDefaults` (`UseOtlpExporter`) and is added only when
+  `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so the server runs quietly without a collector. Under
+  Aspire, the spans land in the dashboard (see [showcase layout](../showcase-layout.md)).
 - **`get_trace_context`** (`TraceTools.cs`): returns the `traceparent`, `tracestate` and `baggage`
   it received in `_meta`, any HTTP `traceparent` header, and the server span's trace ID, span ID and
   parent span ID. It also logs one line per call, so a client's behavior can be read from the
