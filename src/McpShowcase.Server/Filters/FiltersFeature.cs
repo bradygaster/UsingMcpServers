@@ -53,6 +53,12 @@ public sealed class FiltersFeature : IShowcaseFeature
                         audit.Record(new AuditEntry(user, context.Params!.Name, result.IsError == true ? "error" : "ok", Stopwatch.GetElapsedTime(started)));
                         return result;
                     }
+                    catch (InputRequiredException)
+                    {
+                        // MRTR: the tool is asking the client for input and expects a retry. Not a failure.
+                        audit.Record(new AuditEntry(user, context.Params!.Name, "input_required", Stopwatch.GetElapsedTime(started)));
+                        throw;
+                    }
                     catch (McpException ex) when (ex is not McpProtocolException)
                     {
                         // The SDK turns a tool's McpException into an isError result after the filters return.
