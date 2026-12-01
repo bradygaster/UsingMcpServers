@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using McpShowcase.Server.Filters;
 using McpShowcase.Server.Tools;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -14,6 +15,7 @@ public static class ShowcaseResources
 {
     public const string GuideUri = "showcase://guide";
     public const string LogoUri = "showcase://logo.png";
+    public const string MeUri = "showcase://me";
     public const string NotesTemplate = "showcase://notes/{id}";
 
     private static readonly DateTimeOffset Published = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
@@ -43,7 +45,16 @@ public static class ShowcaseResources
             new() { UriTemplate = NotesTemplate, Name = "note", Title = "Note", MimeType = "text/markdown", Description = "A note by ID (welcome or todo). Subscribe to get told when update_note changes it." });
         notes.ProtocolResourceTemplate.Annotations = new() { Audience = [Role.Assistant], Priority = 0.5f };
 
-        return [guide, logo, notes];
+        var me = McpServerResource.Create(
+            (RequestContext<ReadResourceRequestParams> request) => new TextResourceContents
+            {
+                Uri = MeUri,
+                MimeType = "text/plain",
+                Text = $"You are {FiltersFeature.UserOf(request.User)}.",
+            },
+            new() { UriTemplate = MeUri, Name = "me", Title = "Who am I", MimeType = "text/plain", Description = "The calling user's identity. Varies per user, so the Caching feature marks it cacheScope: private." });
+
+        return [guide, logo, notes, me];
     }
 
     /// <summary>
