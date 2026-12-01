@@ -10,7 +10,7 @@ public sealed class FeatureFlagTests
         await using var server = await ShowcaseServer.StartAsync();
         var client = server.Client;
 
-        Assert.Equal("2026-07-28", client.NegotiatedProtocolVersion);
+        Assert.Equal(ProtocolRevision.Pinned ?? ProtocolRevision.Modern, client.NegotiatedProtocolVersion);
         Assert.NotNull(client.ServerCapabilities.Tools);
         Assert.NotNull(client.ServerCapabilities.Resources);
         Assert.NotNull(client.ServerCapabilities.Prompts);

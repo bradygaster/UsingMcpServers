@@ -75,6 +75,7 @@ public sealed class LoggingTests
     [Fact]
     public async Task ModernRequest_WithMetaLogLevel_SendsOnlyThatLevelAndAbove()
     {
+        ProtocolRevision.RequireModern("the per-request _meta logLevel");
         var ct = TestContext.Current.CancellationToken;
         var wire = new LogLevelHandler("warning");
         await using var server = await ShowcaseServer.StartAsync(null, [wire]);

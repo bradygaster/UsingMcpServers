@@ -37,6 +37,7 @@ public sealed class SubscriptionTests
     [InlineData("resource", NotificationMethods.ResourceUpdatedNotification)]
     public async Task EachOptInType_IsAcknowledgedAndDeliveredWithSubscriptionId(string kind, string expectedMethod)
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         const string uri = "showcase://about";
         await using var server = await ShowcaseServer.StartAsync();
         var filter = kind switch
@@ -62,6 +63,7 @@ public sealed class SubscriptionTests
     [Fact]
     public async Task UnrequestedTypes_AreNotAcknowledgedOrDelivered()
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         await using var server = await ShowcaseServer.StartAsync();
         await using var stream = await ListenStream.OpenAsync(server.Client, new() { ToolsListChanged = true, ResourceSubscriptions = ["showcase://about"] });
 
@@ -83,6 +85,7 @@ public sealed class SubscriptionTests
     [Fact]
     public async Task ConcurrentStreams_AreDemultiplexedBySubscriptionId()
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         await using var server = await ShowcaseServer.StartAsync();
         await using var tools = await ListenStream.OpenAsync(server.Client, new() { ToolsListChanged = true });
         await using var prompts = await ListenStream.OpenAsync(server.Client, new() { PromptsListChanged = true });
@@ -98,6 +101,7 @@ public sealed class SubscriptionTests
     [Fact]
     public async Task CancellingTheListenRequest_EndsTheStream()
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         await using var server = await ShowcaseServer.StartAsync();
         var hub = server.Services.GetRequiredService<SubscriptionHub>();
         var stream = await ListenStream.OpenAsync(server.Client, new() { ToolsListChanged = true });
@@ -130,6 +134,7 @@ public sealed class SubscriptionTests
     [Fact]
     public async Task DisabledFeatures_AreNotAdvertisedOrGranted()
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         await using var server = await ShowcaseServer.StartAsync(("Features:Resources", "false"), ("Features:Prompts", "false"), ("Features:Apps", "false"), ("Features:Skills", "false"));
         Assert.Null(server.Client.ServerCapabilities.Resources);
         Assert.Null(server.Client.ServerCapabilities.Prompts);

@@ -25,6 +25,7 @@ public sealed class DynamicToolsTests
     [Fact]
     public async Task ModernClient_GetsToolsListChangedOnListenStream_AndANewToolList()
     {
+        ProtocolRevision.RequireModern("subscriptions/listen");
         await using var server = await ShowcaseServer.StartAsync();
         Assert.Equal("2026-07-28", server.Client.NegotiatedProtocolVersion);
         Assert.DoesNotContain("beta_word_count", await ToolNamesAsync(server.Client));

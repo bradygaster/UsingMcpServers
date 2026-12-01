@@ -55,6 +55,7 @@ public sealed class TasksTests : IDisposable
     [Fact]
     public async Task GenerateReport_AsTask_GoesFromWorkingToCompleted()
     {
+        ProtocolRevision.RequireModern("the io.modelcontextprotocol/tasks extension");
         await using var server = await ShowcaseServer.StartAsync(Settings());
 
         var created = await server.Client.CallToolAsTaskAsync(
@@ -84,6 +85,7 @@ public sealed class TasksTests : IDisposable
     [Fact]
     public async Task ApproveDeployment_GoesThroughInputRequiredToCompleted()
     {
+        ProtocolRevision.RequireModern("the io.modelcontextprotocol/tasks extension");
         await using var server = await ShowcaseServer.StartAsync(Settings());
         var ct = TestContext.Current.CancellationToken;
 
@@ -125,6 +127,7 @@ public sealed class TasksTests : IDisposable
     [Fact]
     public async Task RunFailingJob_EndsFailedWithTheProtocolError()
     {
+        ProtocolRevision.RequireModern("the io.modelcontextprotocol/tasks extension");
         await using var server = await ShowcaseServer.StartAsync(Settings());
 
         var created = await server.Client.CallToolAsTaskAsync(Call("run_failing_job"), TestContext.Current.CancellationToken);
@@ -136,6 +139,7 @@ public sealed class TasksTests : IDisposable
     [Fact]
     public async Task Cancel_StopsARunningTask()
     {
+        ProtocolRevision.RequireModern("the io.modelcontextprotocol/tasks extension");
         await using var server = await ShowcaseServer.StartAsync(Settings(stepDelayMs: 1000));
         var ct = TestContext.Current.CancellationToken;
 
@@ -149,6 +153,7 @@ public sealed class TasksTests : IDisposable
     [Fact]
     public async Task Restart_KeepsFinishedTasks_AndFailsInterruptedOnes()
     {
+        ProtocolRevision.RequireModern("the io.modelcontextprotocol/tasks extension");
         var ct = TestContext.Current.CancellationToken;
         string finishedId, interruptedId;
 
@@ -176,6 +181,7 @@ public sealed class TasksTests : IDisposable
     [Fact]
     public async Task UnknownTask_IsAnInvalidParamsError()
     {
+        ProtocolRevision.RequireModern("the io.modelcontextprotocol/tasks extension");
         await using var server = await ShowcaseServer.StartAsync(Settings());
 
         var error = await Assert.ThrowsAsync<McpProtocolException>(() => server.Client.GetTaskAsync("task_missing", TestContext.Current.CancellationToken).AsTask());

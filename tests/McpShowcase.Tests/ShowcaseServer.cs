@@ -63,6 +63,12 @@ public sealed class ShowcaseServer : IAsyncDisposable
 
     private static Task<McpClient> ConnectAsync(WebApplicationFactory<Program> factory, McpClientOptions? options, params DelegatingHandler[] handlers)
     {
+        if (ProtocolRevision.Pinned is { } pinned && options?.ProtocolVersion is null)
+        {
+            options ??= new McpClientOptions();
+            options.ProtocolVersion = pinned;
+        }
+
         var transport = new HttpClientTransport(
             new HttpClientTransportOptions
             {
