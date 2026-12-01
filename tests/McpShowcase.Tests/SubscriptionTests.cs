@@ -142,7 +142,7 @@ public sealed class SubscriptionTests
     }
 
     /// <summary>A <c>subscriptions/listen</c> request held open in the background, with its notifications queued.</summary>
-    private sealed class ListenStream : IAsyncDisposable
+    internal sealed class ListenStream : IAsyncDisposable
     {
         private readonly Channel<JsonRpcNotification> _received = Channel.CreateUnbounded<JsonRpcNotification>();
         private readonly List<IAsyncDisposable> _handlers = [];
