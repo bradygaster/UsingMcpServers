@@ -41,9 +41,17 @@ an environment variable (`Features__Prompts=false`) or a command-line argument
 
 ## Tests
 
-`tests/McpShowcase.Tests` hosts the server in memory with `WebApplicationFactory<Program>` and
-connects with the real MCP client over Streamable HTTP. Put feature tests there, one file per
-feature. `FeatureFlagTests` checks that disabled features reduce the advertised capabilities.
+`tests/McpShowcase.Tests` holds two fixtures that connect a real `McpClient`:
+
+- `ShowcaseServer.StartAsync(settings...)` hosts `McpShowcase.Server` in memory with
+  `WebApplicationFactory<Program>` over Streamable HTTP. Pass configuration overrides such as
+  `("Features:Prompts", "false")`.
+- `TranslationToolsServer.StartAsync()` hosts the translation tools over in-process pipes,
+  using the same `WithToolsFromAssembly` registration as `TranslationTools/Program.cs`.
+
+Put feature tests there, one file per feature (`<Feature>Tests.cs`). `FeatureFlagTests` checks
+that disabled features reduce the advertised capabilities, and `TranslationToolTests` covers the
+hello-MCP tools.
 
 Run all tests with `dotnet test --solution TranslationAgent.sln`.
 

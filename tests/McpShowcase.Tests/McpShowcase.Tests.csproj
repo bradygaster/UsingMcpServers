@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\McpShowcase.Server\McpShowcase.Server.csproj" />
+    <ProjectReference Include="..\..\TranslationTools\TranslationTools.csproj" Aliases="TranslationToolsAssembly" />
   </ItemGroup>
 
 </Project>
