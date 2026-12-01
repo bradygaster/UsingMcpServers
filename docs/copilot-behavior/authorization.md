@@ -23,7 +23,8 @@ other demo works without sign-in. Setting `Authentication:Enabled=true` turns on
 
 The issuer is a **local development issuer** with a symmetric signing key. You don't need a tenant,
 an app registration or a running authorization server. `dotnet run -- --mint-dev-token` prints a
-one-hour token signed with the configured key. The key is for local use only; don't use this
+one-hour token signed with the configured key. Add `--subject <name>` and `--role <role>` to mint
+tokens for other users (see [filters.md](filters.md)). The key is for local use only; don't use this
 profile as a production pattern. For a real deployment, point `AddJwtBearer` at your identity
 provider's authority and list it in `AuthorizationServers`.
 

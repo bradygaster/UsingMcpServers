@@ -40,6 +40,7 @@ public static class ShowcaseAuthentication
                     ValidAudience = settings.Audience,
                     IssuerSigningKey = settings.SigningKey,
                     NameClaimType = "name",
+                    RoleClaimType = "role",
                 };
             })
             .AddMcp(options =>
@@ -57,14 +58,16 @@ public static class ShowcaseAuthentication
     }
 
     /// <summary>Creates a token the local issuer accepts. For development and tests only.</summary>
-    public static string MintDevelopmentToken(IConfiguration configuration, string subject = "showcase-user", TimeSpan? lifetime = null)
+    public static string MintDevelopmentToken(IConfiguration configuration, string subject = "showcase-user", TimeSpan? lifetime = null, params string[] roles)
     {
         var settings = AuthenticationSettings.From(configuration);
+        var claims = new List<Claim> { new("sub", subject), new("name", subject), new("scope", ToolsScope) };
+        claims.AddRange(roles.Select(role => new Claim("role", role)));
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = settings.Issuer,
             Audience = settings.Audience,
-            Subject = new ClaimsIdentity([new Claim("sub", subject), new Claim("name", subject), new Claim("scope", ToolsScope)]),
+            Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow + (lifetime ?? TimeSpan.FromHours(1)),
             SigningCredentials = new SigningCredentials(settings.SigningKey, SecurityAlgorithms.HmacSha256),
         });
