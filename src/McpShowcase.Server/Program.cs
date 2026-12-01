@@ -12,6 +12,7 @@ if (args.Contains("--stdio"))
     // stdout carries the MCP protocol; all diagnostics go to stderr.
     host.Logging.ClearProviders();
     host.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+    host.AddServiceDefaults();
 
     host.Services
         .AddMcpServer(ShowcaseServerInfo.Configure)
@@ -23,6 +24,7 @@ if (args.Contains("--stdio"))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 if (args.Contains("--mint-dev-token"))
 {
@@ -49,6 +51,9 @@ builder.Services
     .AddShowcaseFeatures(builder.Configuration);
 
 var app = builder.Build();
+
+// /health and /alive (Development only), used by the Aspire AppHost's health check.
+app.MapDefaultEndpoints();
 
 if (ShowcaseFeatureRegistration.IsEnabled(app.Configuration, "Headers"))
 {

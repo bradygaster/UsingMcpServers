@@ -21,17 +21,17 @@ public sealed class TelemetryFeature : IShowcaseFeature
         mcp.WithTools<TraceTools>();
         services.AddHttpContextAccessor();
 
-        services.AddOpenTelemetry()
-            .ConfigureResource(r => r.AddService("McpShowcase.Server"))
-            .WithTracing(tracing =>
-            {
-                tracing.AddSource(McpActivitySourceName).AddAspNetCoreInstrumentation();
+        var otel = services.AddOpenTelemetry();
 
-                // Export only when a collector is configured (Aspire and most OTLP setups set this variable).
-                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")))
-                {
-                    tracing.AddOtlpExporter();
-                }
-            });
+        // Aspire names the resource through OTEL_SERVICE_NAME; overriding it would detach the spans from the
+        // dashboard resource.
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME")))
+        {
+            otel.ConfigureResource(r => r.AddService("McpShowcase.Server"));
+        }
+
+        // The OTLP exporter is added once, for every signal, by AddServiceDefaults (McpShowcase.ServiceDefaults)
+        // when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+        otel.WithTracing(tracing => tracing.AddSource(McpActivitySourceName).AddAspNetCoreInstrumentation());
     }
 }

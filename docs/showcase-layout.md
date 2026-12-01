@@ -13,6 +13,46 @@
 HTTP uses `HttpServerSessionMode.StatefulForInitializeClients`: `2026-07-28` clients are served
 statelessly, while older `initialize`-era clients still get a session.
 
+### With Aspire (dashboard and a browser MCP client)
+
+`src/McpShowcase.AppHost` runs the server alongside the
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector), with telemetry in the Aspire
+dashboard. Prerequisites: the .NET 10 SDK, the [Aspire CLI](https://aspire.dev) 17, and Node.js
+(the Inspector is started with `npx`).
+
+```bash
+aspire run    # from the repo root; aspire.config.json points at the AppHost
+```
+
+| Resource | What it is |
+|---|---|
+| `mcp-server` | `McpShowcase.Server` over Streamable HTTP. Its `/health` check gates the Inspector. |
+| `inspector` | MCP Inspector, preconfigured with the server's URL (`http://localhost:5200/`). |
+
+Open the `inspector` resource's **Client** URL from the dashboard. It carries a proxy auth
+token Aspire generates; treat it like a password. Select **Connect**, then **Tools** →
+**List Tools**, pick a tool and **Run Tool**:
+
+![MCP Inspector connected to McpShowcase.Server through Aspire](copilot-behavior/images/aspire-inspector.png)
+
+Each call shows up in the dashboard's **Traces** as a `tools/call <tool>` span under
+`mcp-server`.
+
+Notes:
+
+- The Inspector comes from the Community Toolkit integration documented on aspire.dev
+  (`CommunityToolkit.Aspire.Hosting.McpInspector`). The AppHost pins Inspector `1.0.6`: the
+  integration's default (`0.17.2`) crashes its proxy when a stream ends ("Controller is already
+  closed").
+- The default `https` launch profile serves the dashboard over HTTPS (needs the .NET dev
+  certificate). The `http` profile sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`.
+- `src/McpShowcase.ServiceDefaults` adds Aspire's OpenTelemetry, health-check
+  (`/health`, `/alive`, Development only) and service-discovery defaults to the server. Running the
+  server without Aspire is unchanged.
+- The `TranslationAgent` sample isn't in the AppHost; it needs Azure AI configuration.
+- `tests/McpShowcase.AppHost.Tests` starts the AppHost (without the Inspector) and checks that
+  `server/discover` answers.
+
 ## Feature modules (the registration seam)
 
 Each MCP feature lives in its own folder (`Tools/`, `Resources/`, `Prompts/`, and later

@@ -1,6 +1,5 @@
 using McpShowcase.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
-using OpenTelemetry.Logs;
 
 namespace McpShowcase.Server.Logging;
 
@@ -15,15 +14,8 @@ public sealed class LoggingFeature : IShowcaseFeature
 
     public void Configure(IMcpServerBuilder mcp, IServiceCollection services)
     {
-        services.AddOpenTelemetry().WithLogging(
-            logging =>
-            {
-                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")))
-                {
-                    logging.AddOtlpExporter();
-                }
-            },
-            options => options.IncludeFormattedMessage = true);
+        // AddServiceDefaults adds the OTLP exporter when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+        services.AddOpenTelemetry().WithLogging(_ => { }, options => options.IncludeFormattedMessage = true);
 
         mcp.WithTools<LoggingTools>();
     }
