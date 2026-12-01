@@ -8,5 +8,9 @@ public sealed class ToolsFeature : IShowcaseFeature
     public string Name => "Tools";
 
     public void Configure(IMcpServerBuilder mcp, IServiceCollection services) =>
-        mcp.WithTools<EchoTool>();
+        mcp.WithTools<EchoTool>()
+            .WithTools<AnnotatedTools>()
+            .WithTools<StructuredOutputTools>()
+            .WithTools<ContentTools>()
+            .WithTools<ErrorTools>();
 }
