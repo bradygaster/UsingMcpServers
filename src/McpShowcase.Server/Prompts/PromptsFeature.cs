@@ -8,5 +8,5 @@ public sealed class PromptsFeature : IShowcaseFeature
     public string Name => "Prompts";
 
     public void Configure(IMcpServerBuilder mcp, IServiceCollection services) =>
-        mcp.WithPrompts<GreetingPrompt>();
+        mcp.WithPrompts<GreetingPrompt>().WithPrompts<ShowcasePrompts>();
 }
