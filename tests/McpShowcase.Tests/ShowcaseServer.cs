@@ -20,6 +20,9 @@ public sealed class ShowcaseServer : IAsyncDisposable
 
     public McpClient Client { get; }
 
+    /// <summary>The server's service provider, for observing server-side state in tests.</summary>
+    public IServiceProvider Services => _factory.Services;
+
     public static async Task<ShowcaseServer> StartAsync(params (string Key, string Value)[] settings)
     {
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
