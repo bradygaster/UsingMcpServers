@@ -28,7 +28,11 @@ public sealed class ShowcaseServer : IAsyncDisposable
         StartAsync(configureServices: null, settings);
 
     /// <summary>Starts the server with extra service registrations, for example an in-memory telemetry exporter.</summary>
-    public static async Task<ShowcaseServer> StartAsync(Action<IServiceCollection>? configureServices, params (string Key, string Value)[] settings)
+    public static Task<ShowcaseServer> StartAsync(Action<IServiceCollection>? configureServices, params (string Key, string Value)[] settings) =>
+        StartAsync(configureServices, clientHandlers: [], settings);
+
+    /// <summary>Starts the server and connects the initial client through <paramref name="clientHandlers"/>, for example to add a bearer token.</summary>
+    public static async Task<ShowcaseServer> StartAsync(Action<IServiceCollection>? configureServices, DelegatingHandler[] clientHandlers, params (string Key, string Value)[] settings)
     {
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
@@ -43,7 +47,7 @@ public sealed class ShowcaseServer : IAsyncDisposable
             }
         });
 
-        var client = await ConnectAsync(factory, options: null);
+        var client = await ConnectAsync(factory, options: null, clientHandlers);
         return new ShowcaseServer(factory, client);
     }
 

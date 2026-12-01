@@ -1,4 +1,5 @@
 using McpShowcase.Server;
+using McpShowcase.Server.Authentication;
 using McpShowcase.Server.Features;
 using McpShowcase.Server.Headers;
 using ModelContextProtocol.AspNetCore;
@@ -22,6 +23,18 @@ if (args.Contains("--stdio"))
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (args.Contains("--mint-dev-token"))
+{
+    Console.WriteLine(ShowcaseAuthentication.MintDevelopmentToken(builder.Configuration));
+    return;
+}
+
+var authenticationEnabled = ShowcaseAuthentication.IsEnabled(builder.Configuration);
+if (authenticationEnabled)
+{
+    builder.Services.AddShowcaseAuthentication(builder.Configuration);
+}
+
 builder.Services
     .AddMcpServer(ShowcaseServerInfo.Configure)
     .WithHttpTransport(options =>
@@ -38,7 +51,16 @@ if (ShowcaseFeatureRegistration.IsEnabled(app.Configuration, "Headers"))
     app.UseMcpRequestHeaderLogging();
 }
 
-app.MapMcp();
+if (authenticationEnabled)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.MapMcp().RequireAuthorization();
+}
+else
+{
+    app.MapMcp();
+}
 
 await app.RunAsync();
 
