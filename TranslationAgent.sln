@@ -13,6 +13,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TranslationAgent", "TranslationAgent\TranslationAgent.csproj", "{DC3A6BD2-53B3-48F0-9B78-3ECD16AF2183}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TranslationAgent.Tests", "tests\TranslationAgent.Tests\TranslationAgent.Tests.csproj", "{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -47,9 +51,24 @@ Global
 		{DC3A6BD2-53B3-48F0-9B78-3ECD16AF2183}.Release|x64.Build.0 = Release|Any CPU
 		{DC3A6BD2-53B3-48F0-9B78-3ECD16AF2183}.Release|x86.ActiveCfg = Release|Any CPU
 		{DC3A6BD2-53B3-48F0-9B78-3ECD16AF2183}.Release|x86.Build.0 = Release|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Debug|x64.Build.0 = Debug|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Debug|x86.Build.0 = Debug|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Release|x64.ActiveCfg = Release|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Release|x64.Build.0 = Release|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Release|x86.ActiveCfg = Release|Any CPU
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{4F0FE1AB-53D8-4934-8DA3-254288F29CEB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {2928483D-0275-4871-A159-33A862990CE7}
