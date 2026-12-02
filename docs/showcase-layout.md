@@ -54,6 +54,8 @@ Notes:
 - Hosted AI clients can reach the server through an opt-in, off-by-default Dev Tunnel
   (`PublicTunnel:Enabled`). See [public-tunnel.md](public-tunnel.md) for the switch and security model.
 - The `TranslationAgent` sample isn't in the AppHost; it needs Azure AI configuration.
+- `.github/extensions/mcp-showcase` is a Copilot app canvas extension for exploring the showcase's
+  features. It's Node, not part of the .NET solution. See [canvas.md](canvas.md).
 - `tests/McpShowcase.AppHost.Tests` starts the AppHost (without the Inspector) and checks that
   `server/discover` answers.
 

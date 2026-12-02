@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "mcp-showcase",
+      "displayName": "MCP Showcase",
+      "description": "Explore every MCP feature the C# showcase server implements and how Copilot handles each one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "serverUrl": {
+            "type": "string",
+            "description": "Showcase MCP server endpoint.",
+            "default": "http://localhost:5200/"
+          },
+          "view": {
+            "type": "string",
+            "description": "View to show first.",
+            "enum": [
+              "matrix",
+              "lens",
+              "wire",
+              "client",
+              "apps",
+              "tour"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "actions": [
+        {
+          "name": "show_view",
+          "description": "Switch an open MCP Showcase canvas to one of its views.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "view": {
+                "type": "string",
+                "enum": [
+                  "matrix",
+                  "lens",
+                  "wire",
+                  "client",
+                  "apps",
+                  "tour"
+                ]
+              }
+            },
+            "required": [
+              "view"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ]
+}

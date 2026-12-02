@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>MCP Showcase</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <strong>MCP Showcase</strong>
+        <span class="muted">C# SDK features, as Copilot sees them</span>
+      </div>
+      <div class="conn">
+        <span class="dot" id="conn-dot" aria-hidden="true"></span>
+        <code id="server-url">…</code>
+      </div>
+    </header>
+    <nav class="tabs" role="tablist" id="tabs" aria-label="Showcase views"></nav>
+    <main id="panels"></main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
