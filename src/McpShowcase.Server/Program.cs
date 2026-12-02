@@ -3,6 +3,7 @@ using McpShowcase.Server.Authentication;
 using McpShowcase.Server.Elicitation;
 using McpShowcase.Server.Features;
 using McpShowcase.Server.Headers;
+using McpShowcase.Server.WireTrace;
 using ModelContextProtocol.AspNetCore;
 
 if (args.Contains("--stdio"))
@@ -19,7 +20,11 @@ if (args.Contains("--stdio"))
         .WithStdioServerTransport()
         .AddShowcaseFeatures(host.Configuration);
 
-    await host.Build().RunAsync();
+    var stdioHost = host.Build();
+
+    // Records stdio traffic into the same buffer; only the HTTP server serves the feed.
+    WireTraceFeature.Activate(stdioHost.Services, host.Configuration, host.Environment);
+    await stdioHost.RunAsync();
     return;
 }
 
@@ -54,6 +59,9 @@ var app = builder.Build();
 
 // /health and /alive (Development only), used by the Aspire AppHost's health check.
 app.MapDefaultEndpoints();
+
+// GET /_showcase/trace: Development only, off unless Showcase:Trace:Enabled=true, loopback callers only.
+app.MapShowcaseWireTrace();
 
 if (ShowcaseFeatureRegistration.IsEnabled(app.Configuration, "Headers"))
 {
