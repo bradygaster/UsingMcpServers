@@ -5,6 +5,28 @@
     <RootNamespace>McpShowcase.Server</RootNamespace>
   </PropertyGroup>
 
+  <!-- MCP Registry distribution (#41): a .NET tool package launched over stdio. See docs/registry.md. -->
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <IsPackable>true</IsPackable>
+    <ToolCommandName>mcp-showcase</ToolCommandName>
+    <PackageType>McpServer</PackageType>
+    <PackageId>BradyGaster.McpShowcase</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>bradygaster</Authors>
+    <Description>MCP C# SDK showcase server: one sample per MCP feature, protocol revision 2026-07-28.</Description>
+    <PackageTags>mcp;modelcontextprotocol;mcpserver;sample</PackageTags>
+    <PackageProjectUrl>https://github.com/bradygaster/UsingMcpServers</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/bradygaster/UsingMcpServers</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include=".mcp/server.json" Pack="true" PackagePath="/.mcp/" />
+    <Content Update="appsettings*.json" Pack="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Data.Sqlite" />

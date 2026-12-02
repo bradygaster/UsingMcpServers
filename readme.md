@@ -75,6 +75,10 @@ Next, connect Copilot, Claude or ChatGPT and try a prompt per feature:
 How each Copilot surface handles each MCP feature, with versions, dates, code, tests and
 evidence: [docs/behavior-matrix.md](docs/behavior-matrix.md).
 
+The server also packs as a .NET tool with MCP Registry metadata (`server.json`). It isn't published
+yet; local install steps and the approval-gated publish commands are in
+[docs/registry.md](docs/registry.md).
+
 ## Run the translation sample
 
 `TranslationTools` registers its tools with `WithToolsFromAssembly()` and serves them with

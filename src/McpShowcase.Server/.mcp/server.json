@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bradygaster/mcp-showcase",
+  "title": "MCP C# SDK showcase",
+  "description": "Sample MCP server showing every MCP feature with the C# SDK (protocol 2026-07-28).",
+  "repository": {
+    "url": "https://github.com/bradygaster/UsingMcpServers",
+    "source": "github",
+    "subfolder": "src/McpShowcase.Server"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org/v3/index.json",
+      "identifier": "BradyGaster.McpShowcase",
+      "version": "0.1.0",
+      "runtimeHint": "dnx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "--stdio"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "Features__LargeCatalog",
+          "description": "Set to true to enable the large paginated tool and resource catalog.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "false"
+        }
+      ]
+    }
+  ]
+}
