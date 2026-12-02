@@ -43,7 +43,7 @@ another skill by adding another subdirectory with a `SKILL.md`. Turn the feature
 | Copilot CLI (`-p`) | 1.0.118, `2026-07-28` | The CLI's MCP client never sends `skills/list`, `skills/get` or `resources/read` for skill files. The server's skill doesn't appear among the agent's skills | **Not supported** | Captures below, 2026-12-01 |
 | Copilot CLI (interactive) | Not captured | Unknown | **Untested** | The agent can't drive the interactive terminal UI. |
 | VS Code Copilot Chat | Not captured | Unknown | **Untested** | No interactive VS Code session was available to the agent. |
-| Copilot app | Not captured | Unknown | **Untested** | There is no way to point the app at a local server non-interactively. |
+| Copilot app | 1.5.0 (client `github/autopilot 1.5.0`), `2026-07-28` | Sends `skills/list` and lists the server's `mcp-showcase-tour` skill among the agent's available skills (as `mcp:showcase-http:mcp-showcase-tour`). Re-sent `skills/list` many times (41 requests during the capture). Loading the skill wasn't exercised | **Supported** (discovery); loading **Untested** | Server log, 2026-12-02 ([getting-started.md](../getting-started.md#github-copilot-app)) |
 
 ### Copilot CLI captures
 
