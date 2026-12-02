@@ -1,93 +1,45 @@
-# Translation Agent with MCP Tools
+# Using MCP servers with C# and .NET
 
-A demonstration application that uses Model Context Protocol (MCP) to provide custom tools to an Azure OpenAI-powered chat agent.
+Two samples built on the [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+(`ModelContextProtocol` 2.4.0) and .NET 10:
 
-## Project Structure
+- **MCP showcase** (`src/McpShowcase.Server`): one server that implements every MCP feature the
+  SDK supports, protocol revision `2026-07-28`, plus records of what Copilot actually does with
+  each one. Start here.
+- **Translation sample** (`TranslationAgent` + `TranslationTools`): a small "hello MCP" pair. A
+  console chat agent on Azure OpenAI calls three text tools over Streamable HTTP.
 
-```
-/
-├── TranslationAgent/                    # Main chat client application
-│   ├── Program.cs                       # Application entry point and DI setup
-│   ├── ChatClientUI.cs                  # Console-based chat interface
-│   ├── Extensions/
-│   │   ├── IHostApplicationBuilderExtensions.cs  # Azure OpenAI client configuration
-│   │   └── IServiceCollectionExtensions.cs       # MCP client registration
-│   └── TranslationAgent.csproj          # Project file with dependencies
-│
-├── TranslationTools/                    # MCP server hosting custom tools
-│   ├── Program.cs                       # Kestrel web server setup for MCP
-│   ├── Tools/
-│   │   ├── LeetSpeakTool.cs            # Converts text to leet speak (1337)
-│   │   ├── CodeSpeakTool.cs            # Text transformation tool
-│   │   └── ReverseTool.cs              # Reverses input text
-│   └── TranslationTools.csproj         # Project file with MCP dependencies
-│
-├── prompt.md                          # Azure provisioning prompt for Copilot
-└── TranslationAgent.sln               # Visual Studio solution file
+Results: the [Copilot × MCP behavior matrix](docs/behavior-matrix.md).
+
+## Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (`global.json` pins `10.0.100` and rolls forward)
+- For the showcase with Aspire: the [Aspire CLI](https://aspire.dev) 17 and Node.js 20+
+- For the translation sample: an Azure OpenAI deployment you can reach with `DefaultAzureCredential`
+
+Build and test everything:
+
+```bash
+dotnet build TranslationAgent.sln
+dotnet test --solution TranslationAgent.sln
 ```
 
-### Key Components
+## Repository layout
 
-- **TranslationAgent**: Console application that provides a chat interface using Azure OpenAI with access to custom MCP tools
-- **TranslationTools**: ASP.NET Core web application that hosts MCP tools via Server-Sent Events (SSE) transport
-- **Infrastructure**: Bicep templates and scripts for provisioning required Azure resources
-
-## Architecture
-
-```mermaid
-graph TD
-    A[User Input] --> B[TranslationAgent Console UI]
-    B --> C[Azure OpenAI Chat Client]
-    C --> D[LLM decides which tools to call]
-    D --> E[MCP Client]
-    E --> F[HTTP/SSE Transport]
-    F --> G[TranslationTools Kestrel Server]
-    G --> H[MCP Tool Registry]
-    H --> I[LeetSpeakTool]
-    H --> J[CodeSpeakTool] 
-    H --> K[ReverseTool]
-    I --> L[Tool Response]
-    J --> L
-    K --> L
-    L --> F
-    F --> E
-    E --> C
-    C --> M[LLM processes tool results]
-    M --> B
-    B --> N[Display Response to User]
+```
+src/McpShowcase.Server/          MCP showcase server: one folder per feature (Tools/, Tasks/, Apps/, ...)
+src/McpShowcase.AppHost/         Aspire AppHost: server + MCP Inspector + dashboard
+src/McpShowcase.ServiceDefaults/ OpenTelemetry, health checks, service discovery
+tests/McpShowcase.Tests/         Feature tests against an in-memory server, plus translation tool tests
+tests/McpShowcase.AppHost.Tests/ Starts the AppHost and calls server/discover
+tests/TranslationAgent.Tests/    Translation agent tests
+TranslationTools/                Translation MCP server (Streamable HTTP, http://localhost:5106/)
+TranslationAgent/                Console chat agent that calls TranslationTools
+.github/extensions/mcp-showcase/ Copilot app canvas for exploring the showcase (Node)
+docs/                            Getting started, Copilot setup, behavior records and matrix
 ```
 
-## Azure Resource Provisioning
-
-This project uses **GitHub Copilot for Azure** to provision the required Azure resources. The `prompt.md` file contains a structured prompt that Copilot can use to create an Azure OpenAI resource with the gpt-4o-mini model deployment.
-
-> Create a new Azure Open AI resource in my Azure subscription, in a new resource group, and use random names for the resources and group. Then add a gpt-4o-mini model deployment to that resource instance. Once the resources have been provisioned, set the AZURE_OPENAI_ENDPOINT user secret to be the new Azure OpenAI instance's endpoint for the TranslationAgent project. My code optimizes for security and best practices when creating and managing Azure resources, so please don't use any secrets and connect to resources using managed identity.
-
-### Using GitHub Copilot for Azure
-
-1. Open the `prompt.md` file in this repository
-2. Activate GitHub Copilot for Azure in Visual Studio 2022 (Preview feature)
-3. Use the prompt to have Copilot provision:
-   - New Azure Resource Group (random name)
-   - Azure OpenAI resource (random name)
-   - gpt-4o-mini model deployment
-   - Set the `AZURE_OPENAI_ENDPOINT` user secret for the TranslationAgent project
-4. Run the `TranslationTools` project using `dotnet run` or the Visual Studio or Visual Studio Code debuggers. The tools will need to be hosted and available prior to running the next step. 
-5. Run the `TranslationAgent` project using `dotnet run` or the Visual Studio or Visual Studio Code debuggers. 
-6. Provide a prompt to be translated.
-
-The solution is designed with security best practices, using Azure Managed Identity for authentication rather than connection strings or API keys.
-
-> **Learn more**: [GitHub Copilot for Azure Preview Launches in Visual Studio 2022 with Azure MCP Support](https://devblogs.microsoft.com/visualstudio/github-copilot-for-azure-preview-launches-in-visual-studio-2022-with-azure-mcp-support/)
-
-## Getting Started
-
-1. Use GitHub Copilot for Azure with the `prompt.md` file to provision Azure resources
-2. Run the TranslationTools MCP server: `dotnet run --project TranslationTools`
-3. Run the TranslationAgent client: `dotnet run --project TranslationAgent`
-4. Start chatting and try prompts that would benefit from text transformation tools
-
-The agent will automatically determine when to use the available tools based on your conversation context.
+Conventions for adding a feature are in [docs/showcase-layout.md](docs/showcase-layout.md).
 
 ## Try the MCP showcase in 10 minutes
 
@@ -122,3 +74,34 @@ Next, connect Copilot, Claude or ChatGPT and try a prompt per feature:
 
 How each Copilot surface handles each MCP feature, with versions, dates, code, tests and
 evidence: [docs/behavior-matrix.md](docs/behavior-matrix.md).
+
+## Run the translation sample
+
+`TranslationTools` registers its tools with `WithToolsFromAssembly()` and serves them with
+`WithHttpTransport()` / `MapMcp()`. `TranslationAgent` connects with `HttpClientTransport` in
+Streamable HTTP mode and lets the model call the tools through `Microsoft.Extensions.AI`
+function invocation.
+
+```mermaid
+graph LR
+    U[User] --> A[TranslationAgent console]
+    A --> O[Azure OpenAI]
+    A -- Streamable HTTP --> T[TranslationTools]
+    T --> L[LeetSpeakTool]
+    T --> C[CodeSpeakTool]
+    T --> R[ReverseTool]
+```
+
+1. Provision Azure OpenAI with a model deployment. The
+   [`provision-openai` prompt](.github/prompts/provision-openai.prompt.md) asks Copilot to do it
+   with managed identity and no keys.
+2. Set the agent's user secrets:
+   ```bash
+   dotnet user-secrets --project TranslationAgent set AZURE_OPENAI_ENDPOINT https://<resource>.openai.azure.com/
+   dotnet user-secrets --project TranslationAgent set MODEL_NAME <deployment-name>
+   ```
+3. Start the tools: `dotnet run --project TranslationTools`.
+4. In another terminal, start the agent: `dotnet run --project TranslationAgent`, then ask it to
+   translate some text.
+
+The agent reads the server URL from `McpServer:Endpoint` in `TranslationAgent/appsettings.json`.
