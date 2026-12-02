@@ -66,3 +66,7 @@ behavior only, never Copilot behavior.
    with the [evidence template](copilot-behavior/_template.md) and update this matrix.
 4. `tests/McpShowcase.Tests/BehaviorMatrixTests.cs` checks that every behavior record has a row,
    no cell is blank, and every local link resolves.
+5. The [canvas Matrix tab](canvas.md#matrix) reads this table and the records live. Each record
+   needs a `` **Protocol revisions:** `2025-11-25`, `2026-07-28` `` line (one or both revisions)
+   after its title, and each cell's first bold word must be one of the four statuses;
+   `.github/extensions/mcp-showcase/test/matrix.test.mjs` fails otherwise.

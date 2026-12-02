@@ -1,5 +1,7 @@
 # Standard MCP HTTP headers and `x-mcp-header`
 
+**Protocol revisions:** `2026-07-28`
+
 Covers issue #36. The `2026-07-28` Streamable HTTP transport requires `Mcp-Method` on every POST
 and `Mcp-Name` on `tools/call`, `resources/read` and `prompts/get`. Tool parameters annotated with
 `x-mcp-header` are mirrored into `Mcp-Param-{Name}` headers so gateways and load balancers can

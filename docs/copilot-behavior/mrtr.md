@@ -1,5 +1,7 @@
 # Multi round-trip requests (MRTR)
 
+**Protocol revisions:** `2026-07-28`
+
 Covers issue #33. In `2026-07-28` (SEP-2322), a server that needs input from the user mid-request
 doesn't send a nested `elicitation/create` request. It returns an `InputRequiredResult`
 (`resultType: "input_required"`) carrying `inputRequests` and an opaque `requestState`. The client

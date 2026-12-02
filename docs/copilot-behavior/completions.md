@@ -1,5 +1,7 @@
 # Completions
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #18. `completion/complete` lets a client ask the server for suggested values while
 the user fills in a prompt argument or a resource-template variable. The server advertises the
 `completions` capability, and each response has up to 100 `values`, plus an optional `total`

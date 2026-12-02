@@ -1,5 +1,7 @@
 # Progress notifications and cancellation
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #14. Demo code is in `src/McpShowcase.Server/Progress/` (feature flag `Features:Progress`), and tests are in `tests/McpShowcase.Tests/ProgressTests.cs`.
 
 ## What the server does (MCP C# SDK 2.4.0)

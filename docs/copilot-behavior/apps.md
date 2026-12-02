@@ -1,5 +1,7 @@
 # MCP Apps (interactive UI)
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #23. [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (spec
 `2026-01-26`, extension id `io.modelcontextprotocol/ui`) lets a tool point at a `ui://` HTML
 resource that the host renders in a sandboxed iframe. The view talks to the host over

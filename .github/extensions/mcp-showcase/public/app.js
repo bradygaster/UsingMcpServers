@@ -3,6 +3,7 @@
 import { renderLens } from "./lens.js";
 import { mountClient } from "./client.js";
 import { mountApps } from "./apps.js";
+import { mountMatrix } from "./matrix.js";
 
 const tabs = document.getElementById("tabs");
 const panels = document.getElementById("panels");
@@ -15,6 +16,7 @@ let liveClient = null;
 let pendingClient = null;
 let apps = null;
 let sandboxPort = null;
+let matrixView = null;
 
 function showClient(view) {
   const panel = document.getElementById("panel-client");
@@ -84,6 +86,9 @@ function render(state) {
       panels.append(panel);
     }
   }
+  const matrixPanel = document.getElementById("panel-matrix");
+  if (matrixPanel && !matrixView) matrixView = mountMatrix(matrixPanel, { goTo: select });
+  matrixView?.focus(state.matrixFocus);
   select(state.view);
   if (pendingLens) showLens(pendingLens), (pendingLens = null);
   if (pendingClient) showClient(pendingClient), (pendingClient = null);

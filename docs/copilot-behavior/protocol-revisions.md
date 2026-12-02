@@ -1,5 +1,7 @@
 # Protocol revisions: `2026-07-28` versus `2025-11-25`
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #27. The showcase server serves both revisions from the same endpoint:
 
 - **`2026-07-28`** is stateless. The client calls `server/discover` (no `initialize`), every request

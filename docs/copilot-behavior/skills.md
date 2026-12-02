@@ -1,5 +1,7 @@
 # Skills extension
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #24. The Skills extension ([SEP-2640](https://github.com/modelcontextprotocol/ext-skills),
 extension id `io.modelcontextprotocol/skills`, spec status Beta) lets a server publish
 [Agent Skills](https://agentskills.io/). Each skill file is an ordinary resource. The extension adds

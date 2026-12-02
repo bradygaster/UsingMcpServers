@@ -1,5 +1,7 @@
 # Rich JSON Schema 2020-12 tool inputs
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #38. MCP tool `inputSchema` is JSON Schema, and the `2026-07-28` revision defaults to
 draft 2020-12. A schema only advertises the contract: the client's model reads it to build
 arguments, but nothing in the protocol makes the server or the client enforce it. This feature

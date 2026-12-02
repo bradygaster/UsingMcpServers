@@ -1,5 +1,7 @@
 # subscriptions/listen: opt-in change notifications
 
+**Protocol revisions:** `2026-07-28`
+
 Covers issue #32. In `2026-07-28` (SEP-2575), `subscriptions/listen` replaces `resources/subscribe`
 and the HTTP GET stream. The client sends one long-lived request with a `notifications` filter,
 and the server streams only the notification types the client asked for until the client cancels

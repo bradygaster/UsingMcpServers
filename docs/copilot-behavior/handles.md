@@ -1,5 +1,7 @@
 # Server-minted handles for cross-call state
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #34. The `2026-07-28` revision removes `Mcp-Session-Id` (see the
 [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)). A server that needs
 state across calls mints an explicit handle and returns it in an ordinary tool result. The client,

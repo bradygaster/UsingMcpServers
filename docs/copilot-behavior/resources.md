@@ -1,5 +1,7 @@
 # Resources
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #16. Resources are read-only context a server exposes by URI. The client lists them
 (`resources/list`, `resources/templates/list`), reads them (`resources/read`), and can ask to be
 told when one changes:

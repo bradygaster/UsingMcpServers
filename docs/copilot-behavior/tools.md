@@ -1,5 +1,7 @@
 # Tools: annotations, structured output, content types and errors
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #12. Demo code is in `src/McpShowcase.Server/Tools/`, and tests are in `tests/McpShowcase.Tests/ToolsTests.cs`.
 
 ## What the server exposes (MCP C# SDK 2.4.0)

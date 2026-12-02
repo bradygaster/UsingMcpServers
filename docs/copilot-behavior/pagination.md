@@ -1,5 +1,7 @@
 # Pagination
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #40. `tools/list`, `prompts/list`, `resources/list` and `resources/templates/list`
 take an opaque `cursor` and return `nextCursor` when more results remain. Clients must treat the
 cursor as opaque and keep asking until `nextCursor` is absent.

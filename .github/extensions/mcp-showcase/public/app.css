@@ -125,3 +125,38 @@ a { color: var(--accent); }
 .apps-facts dt { color: var(--muted); }
 .apps-facts dd { margin: 0; overflow-wrap: anywhere; }
 .apps-log { max-height: 40vh; }
+/* Matrix view (#95) */
+.matrix { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.matrix .small { font-size: 12px; }
+.matrix .error { color: #cf222e; }
+.matrix-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.matrix-toolbar select, .matrix-toolbar button, .matrix-jumps button { font: inherit; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.matrix-jumps button[disabled] { opacity: 0.5; }
+.matrix-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; min-height: 0; }
+@media (max-width: 900px) { .matrix-body { grid-template-columns: 1fr; } }
+.matrix-grid, .matrix-detail { max-height: calc(100vh - 150px); }
+.matrix-grid { overflow: auto; }
+.matrix-table { border-collapse: collapse; width: 100%; }
+.matrix-table th, .matrix-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.matrix-table thead th { position: sticky; top: 0; background: var(--bg); }
+.matrix-table tbody tr { cursor: pointer; }
+.matrix-table tbody tr:hover, .matrix-table tbody tr.selected { background: var(--panel); }
+.matrix-table tbody tr.selected th { box-shadow: inset 3px 0 0 var(--accent); }
+.chip { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; font-size: 12px; white-space: nowrap; }
+.chip.status-supported { color: var(--ok); }
+.chip.status-partially-supported { color: #9a6700; }
+.chip.status-not-supported { color: #cf222e; }
+.chip.status-untested, .chip.status-missing { color: var(--off); }
+.matrix-detail { overflow: auto; border-left: 1px solid var(--border); padding-left: 16px; }
+.matrix-detail h2 { margin-top: 0; }
+.matrix-jumps { display: flex; gap: 8px; margin-bottom: 8px; }
+.matrix-support { list-style: none; padding: 0; }
+.matrix-support li { margin-bottom: 6px; }
+.matrix-refs { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
+.matrix-refs dd { margin: 0; overflow-wrap: anywhere; }
+.markdown pre { overflow: auto; background: var(--panel); padding: 8px; border-radius: 6px; }
+.markdown .md-table { overflow: auto; }
+.markdown table { border-collapse: collapse; }
+.markdown th, .markdown td { border: 1px solid var(--border); padding: 4px 6px; vertical-align: top; }
+.markdown blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); }
+.matrix-flash { outline: 2px solid var(--accent); outline-offset: 2px; }

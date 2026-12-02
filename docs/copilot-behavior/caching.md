@@ -1,5 +1,7 @@
 # Caching hints
 
+**Protocol revisions:** `2026-07-28`
+
 Covers issue #35. In the `2026-07-28` revision (SEP-2549), `server/discover`, `tools/list`,
 `prompts/list`, `resources/list`, `resources/templates/list` and `resources/read` results carry:
 
