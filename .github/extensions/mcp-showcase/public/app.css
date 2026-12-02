@@ -60,3 +60,56 @@ a { color: var(--accent); }
 .cell .meta { color: var(--muted); }
 .group { display: inline-block; font-size: 11px; padding: 0 .4rem; border-radius: 1rem; background: hsl(var(--h) 70% 50% / .18); border: 1px solid hsl(var(--h) 60% 45%); }
 .group.none { background: none; border: 1px dashed var(--off); color: var(--muted); }
+
+/* Live client */
+.lc { display: flex; flex-direction: column; gap: .6rem; }
+.lc-toolbar, .lc .row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.lc .spacer { flex: 1; }
+.lc button, .lc select, .lc input, .lc textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: .25rem .5rem; }
+.lc button { cursor: pointer; background: var(--panel); }
+.lc button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lc button:disabled { opacity: .5; cursor: default; }
+.lc button.link { border: 0; background: none; padding: 0; color: var(--accent); text-align: left; }
+.lc button.link[aria-current="true"] { font-weight: 600; text-decoration: underline; }
+.lc :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lc textarea { width: 100%; }
+.lc .code, .lc pre { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: .25rem 0; }
+.lc pre.text { font-family: inherit; font-size: 13px; }
+.lc-status[data-status="connected"] { color: var(--ok); }
+.lc-status[data-status="error"], .lc .error, .notice.error { color: #cf222e; }
+.lc-grid { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) minmax(16rem, 22rem); gap: .75rem; align-items: start; }
+@media (max-width: 1000px) { .lc-grid { grid-template-columns: 1fr; } }
+.lc-catalog { border: 1px solid var(--border); border-radius: 6px; padding: .4rem .6rem; max-height: 75vh; overflow: auto; }
+.lc-catalog ul, .lc-list { list-style: none; padding: 0 0 0 .6rem; margin: .2rem 0; }
+.lc-catalog summary { font-weight: 600; cursor: pointer; }
+.lc .count { margin-left: .4rem; color: var(--muted); font-weight: 400; font-size: 12px; }
+.lc-main, .lc-side { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.lc-detail h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.lc .form { display: flex; flex-direction: column; gap: .5rem; margin: .5rem 0; }
+.lc .field { display: flex; flex-direction: column; gap: .15rem; }
+.lc .field > label { font-weight: 600; }
+.lc .req { color: #cf222e; }
+.lc .hint { color: var(--muted); font-size: 12px; margin: .15rem 0; }
+.lc .checks { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+.lc label.check { font-weight: 400; }
+.lc .chip-row { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin: .25rem 0; }
+.lc .chip { display: inline-block; font-size: 11px; padding: 0 .4rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--panel); }
+.lc .dialog { border: 2px solid var(--accent); border-radius: 6px; padding: .6rem .8rem; background: var(--panel); }
+.lc .dialog header { margin-bottom: .25rem; }
+.lc .box { border: 1px solid var(--border); border-radius: 6px; padding: .4rem .6rem; }
+.lc .box > summary { font-weight: 600; cursor: pointer; }
+.lc-runs h3 { margin: 0 0 .25rem; font-size: .95rem; }
+.lc-runs > details { border-top: 1px solid var(--border); padding: .3rem 0; }
+.lc .badge { display: inline-block; font-size: 11px; padding: 0 .45rem; border-radius: 1rem; background: var(--panel); border: 1px solid var(--off); }
+.lc .badge.done { border-color: var(--ok); color: var(--ok); }
+.lc .badge.failed, .lc .badge.error { border-color: #cf222e; color: #cf222e; }
+.lc .badge.running, .lc .badge.awaiting_input { border-color: var(--accent); color: var(--accent); }
+.lc .badge.cancelled { color: var(--muted); }
+.lc .progress { display: flex; align-items: center; gap: .4rem; }
+.lc .message { border-left: 3px solid var(--border); padding-left: .5rem; margin: .3rem 0; }
+.lc .content-img { max-width: 100%; max-height: 16rem; min-width: 3rem; image-rendering: pixelated; border: 1px solid var(--border, #8884); }
+.lc-feed { list-style: none; padding: 0; margin: .3rem 0; max-height: 50vh; overflow: auto; font-size: 12px; }
+.lc-feed li { border-top: 1px solid var(--border); padding: .2rem 0; overflow-wrap: anywhere; }
+.lc-feed li.feed-error { color: #cf222e; }
+.lc .field > input[type="checkbox"] { align-self: flex-start; }
+.lc-catalog { overflow-x: hidden; } .lc-catalog button.link { overflow-wrap: anywhere; }

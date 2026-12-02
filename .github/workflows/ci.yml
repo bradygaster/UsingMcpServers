@@ -38,8 +38,31 @@ jobs:
         with:
           node-version: 24
 
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
       - name: Syntax check
-        run: find .github/extensions/mcp-showcase -name '*.mjs' -o -name '*.js' | xargs -n1 node --check
+        run: find .github/extensions/mcp-showcase -path '*/node_modules' -prune -o \( -name '*.mjs' -o -name '*.js' \) -print | xargs -n1 node --check
+
+      - name: Install extension dependencies
+        working-directory: .github/extensions/mcp-showcase
+        run: npm ci
+
+      # The live client tests drive the real showcase server.
+      - name: Start showcase server
+        env:
+          Filters__RateLimit__PermitsPerMinute: "1000"
+        run: |
+          dotnet run --project src/McpShowcase.Server -c Release --urls http://localhost:5200 > server.log 2>&1 &
+          for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:5200/ && exit 0; sleep 1; done
+          cat server.log; exit 1
 
       - name: Test
+        env:
+          MCP_SHOWCASE_REQUIRE_SERVER: "1"
         run: node --test .github/extensions/mcp-showcase/test/*.test.mjs
+
+      - name: Server log
+        if: failure()
+        run: cat server.log

@@ -177,6 +177,81 @@ Limits:
 - Sampling, roots, cancellation and resource events weren't exercised in this run. Their rows are
   wired up but **Untested** in the app.
 
+## Live client
+
+The **Live client** tab (#97) makes the canvas an MCP client of its own, so you can drive every
+showcase feature by hand and *be* the host: answer elicitation forms, write the sampling reply,
+edit roots, approve tasks and watch notifications arrive. It's the reference for what a host
+*could* do with each feature, next to the lens's record of what Copilot does.
+
+![Answering register_attendee's elicitation form](images/live-client-elicitation-dark.png)
+
+- **Client:** `lib/live-client.mjs` uses the TypeScript SDK (`@modelcontextprotocol/client` 2.4.0)
+  over Streamable HTTP, with `@modelcontextprotocol/ext-tasks` 0.2.3 for tasks. It declares the
+  elicitation (form and URL), sampling, roots and tasks client capabilities. Run `npm ci` in the
+  extension folder once; the other tabs don't need it.
+- **Protocol:** pick **2026-07-28** (stateless; elicitation and sampling arrive as multi round-trip
+  `input_required` results, the log level travels in `_meta["io.modelcontextprotocol/logLevel"]`,
+  and resource changes come on a `subscriptions/listen` stream) or **2025-11-25** (session;
+  `logging/setLevel`, `resources/subscribe` and `notifications/roots/list_changed`).
+- **Catalog:** tools are grouped by feature (`lib/features.mjs`), each linking to its
+  [behavior record](copilot-behavior/), with prompts, resources and templates below. The detail
+  pane builds a form from the tool's `inputSchema` (or a JSON editor for complex schemas), shows
+  annotations, and offers `completion/complete` suggestions for prompt and template arguments.
+- **Server requests:** elicitation forms are built from `requestedSchema`; URL-mode elicitation
+  shows the link; sampling shows the messages, system prompt and model preferences, and you type
+  the reply and model name. Roots are answered automatically from the roots editor.
+- **Runs:** each call shows its status, progress bar, task ID and status, a **Cancel** button
+  (`notifications/cancelled`, or `tasks/cancel` for tasks) and the rendered result: text, image,
+  audio, resource links, embedded resources, `structuredContent`, `_meta` and `isError`.
+- **Feed:** every notification, progress update, server request, task poll and cancellation, with
+  filters by kind.
+- **Attribution:** with several calls in flight, a server request is matched to its call by the
+  task that reported `input_required`, or by the multi round-trip progress note
+  ("Fulfilling input required…") on the call's own progress token, which claims every request in
+that round (`book_table` asks for seating and confirmation together). Otherwise the dialog has no
+  owning run.
+
+![Sampling: the canvas user writes the model's reply](images/live-client-sampling-dark.png)
+
+![A required task waiting for approval, and an image result](images/live-client-tasks-light.png)
+
+Two canvas actions let Copilot drive the tab:
+
+| Action | Shape |
+|---|---|
+| `list_demos` | `{}`: every demo grouped by feature, with prompts and resource URIs. Connects on 2026-07-28 if needed |
+| `run_demo` | `{ "name", "kind"?: "tool" \| "prompt" \| "resource", "args"?, "era"? }`: runs it, switches to the tab and returns a summary. Elicitation and sampling wait for the person at the canvas, so the status can be `awaiting_input` |
+
+### Interop findings
+
+- **Task results:** the C# SDK 2.4.0 returns a completed task's result without the
+  `resultType: "complete"` field that ext-tasks 0.2.3's default codec requires, so its parse fails.
+  The live client uses a pass-through codec.
+- **2025-11-25 and tasks:** the tasks extension is only negotiated on 2026-07-28. On 2025-11-25,
+  `approve_deployment` (task required) fails with `-32021` "requires the
+  'io.modelcontextprotocol/tasks' client capability", and `generate_report` and `run_failing_job`
+  run as ordinary calls.
+- **Roots on 2026-07-28:** there's no `notifications/roots/list_changed`; the TypeScript SDK refuses
+  to send it ("not supported by the negotiated protocol version"). The server asks `roots/list` when
+  it needs roots, so the feed notes the change instead.
+
+### What was verified
+
+Copilot app 1.5.0, 2026-12-02, macOS, showcase server 0.1.0 on `http://localhost:5200/`:
+
+- In the app canvas (user scope), `list_demos` returned all 17 feature groups with no tool left
+  ungrouped, and `run_demo` on `approve_deployment` returned `awaiting_input` with the task's
+  `taskId`; answering the dialog completed the task with "Deployment to production approved".
+- In a browser on the same loopback server, both protocol eras connected, and these worked:
+  `register_attendee`'s form, a sampling reply, approving the `approve_deployment` task, cancelling
+  `long_running_task`, progress bars, `import_records` log messages at `info`, a
+  `resources/updated` after `update_note` on both eras, the `greeting` prompt, the
+  `showcase://notes/{id}` template with completion, and the PNG resource.
+- **Untested:** URL-mode elicitation (`connect_account`) and `create_workspace`'s second round in
+  the panel UI, and `skill://` resources. Copilot's own handling of each feature is recorded in the
+  lens and the behavior records, not here.
+
 ## Load it in the Copilot app
 
 The app discovers extensions in a project's `.github/extensions/` folder and in your user extensions
@@ -188,7 +263,9 @@ folder (`~/.copilot/extensions/`).
 3. After you edit the extension, ask Copilot to reload extensions (the `extensions_reload` tool), or
    start a new session.
 
-To use it outside this repository, copy the folder (without `test/`) to
+For the Live client, run `npm ci` in `.github/extensions/mcp-showcase/` first.
+
+To use it outside this repository, copy the folder (without `test/`, with `node_modules/`) to
 `~/.copilot/extensions/mcp-showcase/` and reload extensions.
 
 ### What was verified
@@ -222,4 +299,16 @@ path traversal and non-`GET` methods are refused, and `extension.json` matches `
 The lens tests replay events recorded from the Copilot app (`test/fixtures/`, with synthetic form
 data) through the normalizer, correlator, findings and poll folding, and the trace client is tested
 against a local SSE server (404, streaming and `Last-Event-ID` resume).
-CI runs them in the `canvas` job, along with `node --check` on every extension file.
+The live client tests (`test/live-client.test.mjs`) drive a running showcase server: both eras,
+elicitation, sampling, task approval, concurrent attribution, cancellation, `subscriptions/listen`,
+roots and the `list_demos`/`run_demo` actions. They're skipped when `http://localhost:5200/` isn't
+reachable, unless `MCP_SHOWCASE_REQUIRE_SERVER=1`. Raise the server's rate limit
+(`Filters__RateLimit__PermitsPerMinute`) when running the whole suite repeatedly.
+
+```bash
+cd .github/extensions/mcp-showcase && npm ci
+MCP_SHOWCASE_REQUIRE_SERVER=1 node --test test/*.test.mjs
+```
+
+CI runs them in the `canvas` job against a server it starts, along with `node --check` on every
+extension file.

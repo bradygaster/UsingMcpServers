@@ -1,0 +1,16 @@
+{
+  "name": "mcp-showcase-canvas",
+  "private": true,
+  "type": "module",
+  "description": "GitHub Copilot app canvas for the MCP Showcase server",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/ext-tasks": "0.2.3"
+  }
+}

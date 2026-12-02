@@ -135,3 +135,60 @@ test("serves the lens view only when a lens is attached", async () => {
         await withLens.close();
     }
 });
+
+function post(url, body, { host, type = "application/json" } = {}) {
+    return new Promise((ok, fail) => {
+        const req = request(url, { method: "POST", agent: false, headers: { ...(host ? { host } : {}), ...(type ? { "content-type": type } : {}) } }, (res) => {
+            let text = "";
+            res.on("data", (c) => (text += c));
+            res.on("end", () => ok({ status: res.statusCode, body: text ? JSON.parse(text) : null }));
+        });
+        req.on("error", fail);
+        req.end(typeof body === "string" ? body : JSON.stringify(body));
+    });
+}
+
+function fakeClient() {
+    const calls = [];
+    return {
+        calls,
+        view: () => ({ status: "disconnected" }),
+        run: (kind, name, args) => (calls.push([kind, name, args]), { id: 1, kind, name }),
+        cancel: () => {
+            throw Object.assign(new Error("No running run 9."), { code: "not_found" });
+        },
+    };
+}
+
+test("client API runs JSON POSTs and maps client errors to HTTP statuses", async () => {
+    const client = fakeClient();
+    const s = await startShowcaseServer({ instanceId: "t3", serverUrl: DEFAULT_SERVER_URL, view: "client", client });
+    try {
+        const ok = await post(s.url + "api/client/run", { name: "echo", args: { text: "hi" } });
+        assert.equal(ok.status, 200);
+        assert.deepEqual(ok.body.result, { id: 1, kind: "tool", name: "echo" });
+        assert.deepEqual(client.calls, [["tool", "echo", { text: "hi" }]]);
+
+        assert.equal((await post(s.url + "api/client/cancel", { runId: 9 })).status, 404);
+        assert.equal((await post(s.url + "api/client/nope", {})).status, 404);
+        assert.equal((await post(s.url + "api/client/run", "[1]")).status, 400);
+        assert.equal(JSON.parse((await get(s.url + "api/client")).body).status, "disconnected");
+    } finally {
+        await s.close();
+    }
+});
+
+test("client API rejects non-JSON posts and foreign hosts (CSRF and DNS rebinding)", async () => {
+    const client = fakeClient();
+    const s = await startShowcaseServer({ instanceId: "t4", serverUrl: DEFAULT_SERVER_URL, view: "client", client });
+    try {
+        assert.equal((await post(s.url + "api/client/run", "name=echo", { type: "application/x-www-form-urlencoded" })).status, 415);
+        assert.equal((await post(s.url + "api/client/run", "{}", { type: "text/plain" })).status, 415);
+        const foreign = await new Promise((ok) =>
+            request(s.url + "api/client/run", { method: "POST", agent: false, headers: { host: "evil.example", "content-type": "application/json" } }, (res) => ok(res.statusCode)).end("{}"));
+        assert.equal(foreign, 421);
+        assert.deepEqual(client.calls, []);
+    } finally {
+        await s.close();
+    }
+});

@@ -51,6 +51,26 @@ export const CANVAS = {
                 additionalProperties: false,
             },
         },
+        {
+            name: "list_demos",
+            description: "List every demo the Live client can run, grouped by MCP feature. Connects the Live client (2026-07-28 by default) if it isn't connected.",
+            inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        },
+        {
+            name: "run_demo",
+            description: "Run a demo in the Live client and switch the canvas to it. Server requests (elicitation, sampling) wait for the person at the canvas, so the result can be status 'awaiting_input'.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    name: { type: "string", description: "Tool or prompt name, or resource URI for kind 'resource'." },
+                    kind: { type: "string", enum: ["tool", "prompt", "resource"], default: "tool" },
+                    args: { type: "object", description: "Tool or prompt arguments.", default: {} },
+                    era: { type: "string", enum: ["2026-07-28", "2025-11-25"], description: "Protocol revision; reconnects if it differs from the current one." },
+                },
+                required: ["name"],
+                additionalProperties: false,
+            },
+        },
     ],
 };
 
