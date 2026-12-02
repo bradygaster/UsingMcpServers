@@ -8,7 +8,9 @@
 | Mode | Command |
 |---|---|
 | Streamable HTTP | `dotnet run --project src/McpShowcase.Server` (listens on `http://localhost:5200/`) |
-| stdio | `dotnet run --project src/McpShowcase.Server -- --stdio` (protocol on stdout, logs on stderr) |
+| stdio | `dotnet run --project src/McpShowcase.Server --no-launch-profile -v q -- --stdio` (protocol on stdout, logs on stderr; the flags keep `dotnet run`'s own messages off stdout) |
+
+To connect Copilot, see [connect-copilot.md](connect-copilot.md).
 
 HTTP uses `HttpServerSessionMode.StatefulForInitializeClients`: `2026-07-28` clients are served
 statelessly, while older `initialize`-era clients still get a session.

@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "showcase-http": {
+      "type": "http",
+      "url": "http://localhost:5200/"
+    },
+    "showcase-stdio": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["run", "--project", "${workspaceFolder}/src/McpShowcase.Server", "--no-launch-profile", "-v", "q", "--", "--stdio"]
+    }
+  }
+}

@@ -88,3 +88,15 @@ The solution is designed with security best practices, using Azure Managed Ident
 4. Start chatting and try prompts that would benefit from text transformation tools
 
 The agent will automatically determine when to use the available tools based on your conversation context.
+
+## Connect Copilot to the MCP showcase server
+
+`src/McpShowcase.Server` ships with ready-made client configs: [`.mcp.json`](.mcp.json) and
+[`.vscode/mcp.json`](.vscode/mcp.json). Each has an HTTP entry and a stdio entry. See
+[docs/connect-copilot.md](docs/connect-copilot.md) for setup steps.
+
+| Client | Version verified | Status |
+|---|---|---|
+| Copilot CLI | 1.0.118 (2026-12-01) | Verified: HTTP, stdio, and workspace `.mcp.json` in a trusted folder |
+| VS Code Copilot Chat | n/a | Untested (replay steps in the doc) |
+| Copilot app | n/a | Untested (replay steps in the doc) |
