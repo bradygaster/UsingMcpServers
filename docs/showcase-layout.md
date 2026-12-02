@@ -51,6 +51,8 @@ Notes:
 - `src/McpShowcase.ServiceDefaults` adds Aspire's OpenTelemetry, health-check
   (`/health`, `/alive`, Development only) and service-discovery defaults to the server. Running the
   server without Aspire is unchanged.
+- Hosted AI clients can reach the server through an opt-in, off-by-default Dev Tunnel
+  (`PublicTunnel:Enabled`). See [public-tunnel.md](public-tunnel.md) for the switch and security model.
 - The `TranslationAgent` sample isn't in the AppHost; it needs Azure AI configuration.
 - `tests/McpShowcase.AppHost.Tests` starts the AppHost (without the Inspector) and checks that
   `server/discover` answers.
