@@ -3,7 +3,7 @@
 // Skipped when the server isn't reachable, unless MCP_SHOWCASE_REQUIRE_SERVER=1.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { createLiveClient, listDemos, runDemo } from "../lib/live-client.mjs";
+import { createLiveClient, listDemos, runDemo, APP_MIME_TYPE } from "../lib/live-client.mjs";
 
 const SERVER_URL = process.env.MCP_SHOWCASE_SERVER_URL ?? "http://localhost:5200/";
 const REQUIRE = process.env.MCP_SHOWCASE_REQUIRE_SERVER === "1";
@@ -148,4 +148,30 @@ test("listDemos and runDemo give agents a compact catalog and result", live(null
     assert.match(result.content[0].text, /hi/);
     const prompt = await runDemo(lc, { kind: "prompt", name: "greeting", args: { name: "Brady" } });
     assert.match(prompt.content[0].text, /Brady/);
+}));
+
+for (const era of ["2026-07-28", "2025-11-25"]) {
+    test(`advertises the MCP Apps extension on ${era}, so pick_color offers its view`, live(null, async (lc) => {
+        await lc.connect(era);
+        const result = await lc.callForApp("pick_color", { initial: "#3366ff" }, { from: "host" });
+        assert.match(result.content[0].text, /Showing the color picker/);
+    }));
+}
+
+test("readApp returns the color picker view and rejects non-ui:// URIs", live(null, async (lc) => {
+    await lc.connect("2026-07-28");
+    const app = await lc.readApp("ui://showcase/color-picker.html");
+    assert.equal(app.mimeType, APP_MIME_TYPE);
+    assert.match(app.html, /ui\/initialize/);
+    assert.equal(app.ui.prefersBorder, true);
+    await assert.rejects(lc.readApp("https://example.com/x.html"), { code: "invalid_input" });
+}));
+
+test("callForApp enforces tool visibility: app-only tools are for views, not the host", live(null, async (lc) => {
+    await lc.connect("2026-07-28");
+    const applied = await lc.callForApp("apply_color", { color: "#123456" }, { from: "view" });
+    assert.match(applied.content[0].text, /Applied #123456/);
+    assert.equal(lc.view().runs.find((r) => r.name === "apply_color").from, "app");
+    await assert.rejects(lc.callForApp("apply_color", { color: "#123456" }, { from: "host" }), { code: "forbidden" });
+    await assert.rejects(lc.callForApp("no_such_tool", {}, { from: "view" }), { code: "not_found" });
 }));

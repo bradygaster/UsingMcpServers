@@ -2,6 +2,7 @@
 
 import { renderLens } from "./lens.js";
 import { mountClient } from "./client.js";
+import { mountApps } from "./apps.js";
 
 const tabs = document.getElementById("tabs");
 const panels = document.getElementById("panels");
@@ -12,12 +13,25 @@ let views = [];
 let pendingLens = null;
 let liveClient = null;
 let pendingClient = null;
+let apps = null;
+let sandboxPort = null;
 
 function showClient(view) {
   const panel = document.getElementById("panel-client");
   if (!panel) return (pendingClient = view);
   liveClient ??= mountClient(panel);
   liveClient.update(view);
+  showApps(view);
+}
+
+function showApps(view) {
+  const panel = document.getElementById("panel-apps");
+  if (!panel) return;
+  if (!apps) {
+    apps = mountApps(panel);
+    apps.setSandboxPort(sandboxPort);
+  }
+  apps.update(view);
 }
 
 function showLens(lens) {
@@ -36,6 +50,8 @@ function select(id) {
 
 function render(state) {
   serverUrl.textContent = state.serverUrl;
+  sandboxPort = state.appsSandbox?.port ?? null;
+  apps?.setSandboxPort(sandboxPort);
   if (views.length === 0) {
     views = state.views;
     for (const view of views) {

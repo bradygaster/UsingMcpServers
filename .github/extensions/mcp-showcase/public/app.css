@@ -113,3 +113,15 @@ a { color: var(--accent); }
 .lc-feed li.feed-error { color: #cf222e; }
 .lc .field > input[type="checkbox"] { align-self: flex-start; }
 .lc-catalog { overflow-x: hidden; } .lc-catalog button.link { overflow-wrap: anywhere; }
+
+/* Apps */
+.apps .lc-toolbar h2 { margin: 0; }
+.apps-stage { min-height: 6rem; }
+.apps-stage-bar:empty { display: none; }
+.apps-stage-bar { margin-bottom: .4rem; }
+.apps-frame { display: block; box-sizing: content-box; width: 100%; height: 12rem; border: 0; background: transparent; }
+.apps-frame.bordered { width: calc(100% - 2px); border: 1px solid var(--border); border-radius: 6px; }
+.apps-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem .6rem; margin: .4rem 0; font-size: 12px; }
+.apps-facts dt { color: var(--muted); }
+.apps-facts dd { margin: 0; overflow-wrap: anywhere; }
+.apps-log { max-height: 40vh; }

@@ -2,7 +2,7 @@
 // renders its state from the `client` server-sent event. Static parts (forms,
 // open dialogs) are built once and kept, so streamed updates don't wipe input.
 
-function el(tag, props = {}, ...children) {
+export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
@@ -16,11 +16,11 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function fill(node, ...children) {
+export function fill(node, ...children) {
   node.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
 }
 
-async function api(op, body = {}) {
+export async function api(op, body = {}) {
   const res = await fetch(`api/client/${op}`, {
     method: "POST",
     headers: { "content-type": "application/json" },

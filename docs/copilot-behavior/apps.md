@@ -80,6 +80,22 @@ Host console (trimmed):
 | VS Code Copilot Chat | Not captured | Unknown | **Untested** | No interactive VS Code session was available to the agent. |
 | Copilot app | Not captured | Unknown | **Untested** | There is no way to point the app at a local server non-interactively. |
 
+### Compared with the canvas host
+
+The [MCP Showcase canvas's Apps tab](../canvas.md#apps) is a reference host for this view. Side by
+side with the CLI capture below:
+
+| | Copilot CLI (`-p`) 1.0.118 | Canvas Apps tab |
+|---|---|---|
+| Advertises `io.modelcontextprotocol/ui` | No (`mimeTypes: none`) | Yes (`text/html;profile=mcp-app`) |
+| `pick_color` result | Fallback text | "Showing the color picker…" |
+| Reads `ui://showcase/color-picker.html` | No | Yes |
+| Renders the picker | No | Yes, in a sandboxed iframe on a separate origin |
+| `apply_color` from the view | n/a | Called; `apply_color called with #8844cc` |
+
+The canvas is a test host, not a Copilot surface: it shows what a host *can* do with this server,
+not what Copilot does.
+
 ### Copilot CLI capture
 
 One `copilot -p` run asking it to use `pick_color` with `#8844cc` and report the result.

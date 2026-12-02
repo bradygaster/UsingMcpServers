@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VIEWS, VIEW_IDS } from "./declaration.mjs";
+import { startAppsSandbox, validateCsp } from "./apps-sandbox.mjs";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 const LOOPBACK = "127.0.0.1";
@@ -21,15 +22,16 @@ const CONTENT_TYPES = {
     ".png": "image/png",
 };
 
+const BASE_CSP = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'";
 const SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'",
+    "Content-Security-Policy": BASE_CSP,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
 };
 
 const MAX_BODY = 64 * 1024;
-const STATUS_FOR = { invalid_input: 400, not_connected: 409, connect_failed: 502, not_found: 404 };
+const STATUS_FOR = { invalid_input: 400, forbidden: 403, not_connected: 409, connect_failed: 502, not_found: 404, timeout: 504, tool_failed: 502, cancelled: 409 };
 
 // POST /api/client/<op> handlers. Each takes the parsed JSON body.
 const CLIENT_OPS = {
@@ -45,6 +47,19 @@ const CLIENT_OPS = {
     unsubscribe: (c, b) => c.unsubscribe(b.uri),
     complete: (c, b) => c.complete(b.ref, b.argument, b.context),
     clear: (c) => c.clearFeed(),
+    // Apps tab (#98): the host reads the view and runs its tool; the rendered
+    // view's own requests come through app-call/app-resource.
+    "app-read": async (c, b) => {
+        const app = await c.readApp(b.uri);
+        try {
+            return { ...app, csp: validateCsp(app.ui.csp) };
+        } catch (error) {
+            throw Object.assign(error, { code: "invalid_input", message: `${b.uri}: ${error.message}` });
+        }
+    },
+    "app-launch": (c, b) => c.callForApp(b.name, b.args ?? {}, { from: "host" }),
+    "app-call": (c, b) => c.callForApp(b.name, b.args ?? {}, { from: "view" }),
+    "app-resource": (c, b) => c.readForApp(b.uri),
 };
 
 async function readJson(req) {
@@ -68,11 +83,14 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
     const state = { instanceId, serverUrl, serverName, view };
     const streams = new Set();
     let port = 0;
+    let sandbox = null;
+    // The Apps sandbox origin is the only thing this page may frame.
+    let headers = SECURITY_HEADERS;
 
-    const snapshot = () => ({ ...state, views: VIEWS });
+    const snapshot = () => ({ ...state, views: VIEWS, appsSandbox: sandbox ? { port: sandbox.port } : null });
 
     function send(res, status, body, type = "text/plain; charset=utf-8") {
-        res.writeHead(status, { ...SECURITY_HEADERS, "Content-Type": type });
+        res.writeHead(status, { ...headers, "Content-Type": type });
         res.end(body);
     }
 
@@ -104,7 +122,7 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
 
         if (pathname === "/api/events") {
             res.writeHead(200, {
-                ...SECURITY_HEADERS,
+                ...headers,
                 "Content-Type": "text/event-stream; charset=utf-8",
                 Connection: "keep-alive",
             });
@@ -169,6 +187,14 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
         });
     });
     port = server.address().port;
+    try {
+        sandbox = await startAppsSandbox({ hostPort: port });
+    } catch (error) {
+        server.close();
+        throw error;
+    }
+    const sandboxOrigins = [`http://${LOOPBACK}:${sandbox.port}`, `http://localhost:${sandbox.port}`];
+    headers = { ...SECURITY_HEADERS, "Content-Security-Policy": `${BASE_CSP}; frame-src ${sandboxOrigins.join(" ")}` };
 
     /** Sends a server-sent event to every open panel of this instance. */
     function broadcast(event, data) {
@@ -198,6 +224,7 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
     return {
         url: `http://${LOOPBACK}:${port}/`,
         address: server.address(),
+        sandboxUrl: sandbox.url,
         state,
         broadcast,
         publishLens,
@@ -215,10 +242,11 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
             clearTimeout(clientTimer);
             for (const res of streams) res.end();
             streams.clear();
-            return new Promise((ok) => {
+            const closing = new Promise((ok) => {
                 server.close(() => ok());
                 server.closeAllConnections();
             });
+            return Promise.all([closing, sandbox.close()]).then(() => {});
         },
     };
 }
