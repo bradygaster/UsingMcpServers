@@ -29,6 +29,37 @@ jobs:
         env:
           MCP_TEST_PROTOCOL_VERSION: "2025-11-25"
 
+  # MCP Registry metadata (#41): schema-validate server.json, then pack, install and launch the
+  # NuGet tool it describes from a local feed. Nothing is published. See docs/registry.md.
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate server.json against the official registry schema
+        run: |
+          pipx run check-jsonschema==0.39.0 \
+            --schemafile "$(jq -r '."$schema"' src/McpShowcase.Server/.mcp/server.json)" \
+            src/McpShowcase.Server/.mcp/server.json
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build TranslationAgent.sln -c Release
+
+      - name: Pack and install the tool from a local feed
+        run: |
+          dotnet pack src/McpShowcase.Server -c Release --no-build -o "$RUNNER_TEMP/nuget"
+          dotnet tool install BradyGaster.McpShowcase --version "$(jq -r .version src/McpShowcase.Server/.mcp/server.json)" \
+            --tool-path "$RUNNER_TEMP/tool" --add-source "$RUNNER_TEMP/nuget"
+
+      - name: Test registry metadata and installed tool
+        env:
+          MCP_SHOWCASE_TOOL_COMMAND: ${{ runner.temp }}/tool/mcp-showcase
+        run: dotnet test --project tests/McpShowcase.Tests -c Release --no-build --filter-class McpShowcase.Tests.RegistryTests
+
   canvas:
     runs-on: ubuntu-latest
     steps:

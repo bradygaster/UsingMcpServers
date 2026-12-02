@@ -8,7 +8,13 @@ using ModelContextProtocol.AspNetCore;
 
 if (args.Contains("--stdio"))
 {
-    var host = Host.CreateApplicationBuilder(args);
+    // Content root is the app directory so appsettings.json loads when launched as a .NET tool
+    // (dnx/mcp-showcase) from any working directory.
+    var host = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+    {
+        Args = args,
+        ContentRootPath = AppContext.BaseDirectory,
+    });
 
     // stdout carries the MCP protocol; all diagnostics go to stderr.
     host.Logging.ClearProviders();
