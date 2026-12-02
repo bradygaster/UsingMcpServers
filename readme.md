@@ -89,6 +89,25 @@ The solution is designed with security best practices, using Azure Managed Ident
 
 The agent will automatically determine when to use the available tools based on your conversation context.
 
+## Try the MCP showcase in 10 minutes
+
+You need the .NET 10 SDK, the [Aspire CLI](https://aspire.dev) 17 and Node.js 20+.
+
+```bash
+git clone https://github.com/bradygaster/UsingMcpServers.git
+cd UsingMcpServers
+aspire start
+```
+
+1. Open the dashboard URL that `aspire start` prints.
+2. On the `inspector` row, open the **Client** URL.
+3. Select **Connect**, then **Tools** → **List Tools**, pick `echo`, enter a message and select
+   **Run Tool**.
+4. When you're done, run `aspire stop`.
+
+Next, connect Copilot, Claude or ChatGPT and try a prompt per feature:
+[docs/getting-started.md](docs/getting-started.md).
+
 ## Connect Copilot to the MCP showcase server
 
 `src/McpShowcase.Server` ships with ready-made client configs: [`.mcp.json`](.mcp.json) and
@@ -99,4 +118,4 @@ The agent will automatically determine when to use the available tools based on 
 |---|---|---|
 | Copilot CLI | 1.0.118 (2026-12-01) | Verified: HTTP, stdio, and workspace `.mcp.json` in a trusted folder |
 | VS Code Copilot Chat | n/a | Untested (replay steps in the doc) |
-| Copilot app | n/a | Untested (replay steps in the doc) |
+| Copilot app | 1.5.0 (2026-12-02) | Verified: HTTP entry in `~/.copilot/mcp-config.json`, `echo` called |

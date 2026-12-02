@@ -66,14 +66,12 @@ No interactive VS Code session was available. To replay:
 4. In Agent mode, ask: "Call the showcase echo tool with message 'vscode'".
 5. Record the result with the [evidence template](copilot-behavior/_template.md).
 
-## Copilot app: Untested
+## Copilot app: Supported (HTTP)
 
-No captured run. To replay:
-
-1. Add the `showcase-http` entry (with the server running) or the `showcase-stdio` entry (using an
-   absolute `--project` path) to the app's MCP server configuration.
-2. In a chat, ask: "Call the showcase echo tool with message 'app'".
-3. Record the result with the [evidence template](copilot-behavior/_template.md).
+Verified with the Copilot app 1.5.0 on 2026-12-02: adding the `showcase-http` entry to
+`~/.copilot/mcp-config.json` loaded the server into an open chat without a restart, and `echo`
+returned its message. Steps and log details: [getting-started.md](getting-started.md#github-copilot-app).
+The `showcase-stdio` entry is **Untested** in the app.
 
 ## Automated smoke checks
 
