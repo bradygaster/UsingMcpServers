@@ -1,9 +1,10 @@
 // Canvas shell: tabs driven by /api/state, kept in sync over /api/events.
 
-import { renderLens } from "./lens.js";
+import { renderLens, renderWire } from "./lens.js";
 import { mountClient } from "./client.js";
 import { mountApps } from "./apps.js";
 import { mountMatrix } from "./matrix.js";
+import { mountTour } from "./tour.js";
 
 const tabs = document.getElementById("tabs");
 const panels = document.getElementById("panels");
@@ -17,6 +18,7 @@ let pendingClient = null;
 let apps = null;
 let sandboxPort = null;
 let matrixView = null;
+let tourView = null;
 
 function showClient(view) {
   const panel = document.getElementById("panel-client");
@@ -40,6 +42,8 @@ function showLens(lens) {
   const panel = document.getElementById("panel-lens");
   if (!panel) return (pendingLens = lens);
   renderLens(panel, lens);
+  const wire = document.getElementById("panel-wire");
+  if (wire) renderWire(wire, lens);
 }
 
 function select(id) {
@@ -89,6 +93,9 @@ function render(state) {
   const matrixPanel = document.getElementById("panel-matrix");
   if (matrixPanel && !matrixView) matrixView = mountMatrix(matrixPanel, { goTo: select });
   matrixView?.focus(state.matrixFocus);
+  const tourPanel = document.getElementById("panel-tour");
+  if (tourPanel && !tourView) tourView = mountTour(tourPanel, { goTo: select });
+  tourView?.update(state.tour);
   select(state.view);
   if (pendingLens) showLens(pendingLens), (pendingLens = null);
   if (pendingClient) showClient(pendingClient), (pendingClient = null);

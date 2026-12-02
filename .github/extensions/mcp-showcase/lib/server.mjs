@@ -8,6 +8,7 @@ import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VIEWS, VIEW_IDS } from "./declaration.mjs";
 import { startAppsSandbox, validateCsp } from "./apps-sandbox.mjs";
+import { resolveStep } from "./tour.mjs";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 const LOOPBACK = "127.0.0.1";
@@ -31,7 +32,7 @@ const SECURITY_HEADERS = {
 };
 
 const MAX_BODY = 64 * 1024;
-const STATUS_FOR = { invalid_input: 400, forbidden: 403, not_connected: 409, connect_failed: 502, not_found: 404, timeout: 504, tool_failed: 502, cancelled: 409 };
+const STATUS_FOR = { invalid_input: 400, not_available: 501, parse_error: 500, forbidden: 403, not_connected: 409, connect_failed: 502, not_found: 404, timeout: 504, tool_failed: 502, cancelled: 409 };
 
 // POST /api/client/<op> handlers. Each takes the parsed JSON body.
 const CLIENT_OPS = {
@@ -80,9 +81,12 @@ async function readJson(req) {
 
 // `routes` maps extra GET pathnames to async (url) => { status, body } handlers
 // that answer JSON (the Matrix view's routes come from lib/matrix.mjs).
-export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, client, routes = {}, publicDir = PUBLIC_DIR }) {
+// `tour` is an async loader for the guided tour (lib/tour.mjs) and `ask` an
+// async (prompt) => messageId that sends a prompt into the Copilot session; the
+// panel can only ask with a tour step's prepared prompt, never arbitrary text.
+export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, client, routes = {}, tour = null, ask = null, publicDir = PUBLIC_DIR }) {
     const root = resolve(publicDir) + sep;
-    const state = { instanceId, serverUrl, serverName, view, matrixFocus: null };
+    const state = { instanceId, serverUrl, serverName, view, matrixFocus: null, tour: null };
     const streams = new Set();
     let port = 0;
     let sandbox = null;
@@ -105,8 +109,25 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
         if (!hostAllowed(req.headers.host)) return send(res, 421, "Misdirected request");
         const { pathname } = new URL(req.url, `http://${req.headers.host}`);
 
-        if (req.method === "POST" && pathname.startsWith("/api/client/")) return handleClientOp(req, res, pathname.slice(12));
+        if (req.method === "POST" && pathname.startsWith("/api/client/")) {
+            const op = pathname.slice(12);
+            if (!client || !Object.hasOwn(CLIENT_OPS, op)) return sendJson(res, 404, { error: { code: "not_found", message: `Unknown operation '${op}'.` } });
+            return handlePost(req, res, (body) => CLIENT_OPS[op](client, body));
+        }
+        if (req.method === "POST" && Object.hasOwn(TOUR_OPS, pathname)) {
+            if (!tour) return sendJson(res, 404, { error: { code: "not_found", message: "This canvas has no tour." } });
+            return handlePost(req, res, TOUR_OPS[pathname]);
+        }
         if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
+
+        if (pathname === "/api/tour") {
+            if (!tour) return send(res, 404, "Not found");
+            try {
+                return sendJson(res, 200, { steps: await tour(), current: state.tour, canAsk: Boolean(ask) });
+            } catch (error) {
+                return sendJson(res, STATUS_FOR[error.code] ?? 500, { error: { code: error.code ?? "error", message: error.message } });
+            }
+        }
 
         if (Object.hasOwn(routes, pathname)) {
             const { status, body } = await routes[pathname](new URL(req.url, `http://${req.headers.host}`));
@@ -157,11 +178,14 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
         }
     }
 
+    function sendJson(res, status, body) {
+        send(res, status, JSON.stringify(body), CONTENT_TYPES[".json"]);
+    }
+
     // JSON-only POSTs: a cross-site form can't send application/json without a
     // CORS preflight, which this server never grants.
-    async function handleClientOp(req, res, op) {
-        const json = (status, body) => send(res, status, JSON.stringify(body), CONTENT_TYPES[".json"]);
-        if (!client || !Object.hasOwn(CLIENT_OPS, op)) return json(404, { error: { code: "not_found", message: `Unknown operation '${op}'.` } });
+    async function handlePost(req, res, op) {
+        const json = (status, body) => sendJson(res, status, body);
         if (!(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) {
             return json(415, { error: { code: "unsupported_media_type", message: "Content-Type must be application/json." } });
         }
@@ -172,12 +196,39 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
             return json(error.status ?? 400, { error: { code: "invalid_input", message: error.message } });
         }
         try {
-            const result = await CLIENT_OPS[op](client, body);
+            const result = await op(body);
             return json(200, { result: result ?? null });
         } catch (error) {
             return json(STATUS_FOR[error.code] ?? 500, { error: { code: error.code ?? "error", message: error.message } });
         }
     }
+
+    // Moves the tour to `target` (see resolveStep) and switches to the Tour view.
+    async function setTourStep(target) {
+        const steps = await tour();
+        const step = resolveStep(steps, target, state.tour?.step ?? null);
+        state.view = "tour";
+        state.tour = { step, seq: (state.tour?.seq ?? 0) + 1, asked: state.tour?.step === step ? state.tour.asked : null };
+        broadcast("state", snapshot());
+        return { ...steps[step - 1], total: steps.length };
+    }
+
+    // Sends the step's prepared prompt into the Copilot session.
+    async function askTour(target) {
+        if (!ask) throw Object.assign(new Error("Asking Copilot isn't available outside the Copilot app."), { code: "not_available" });
+        const steps = await tour();
+        const step = resolveStep(steps, target ?? state.tour?.step ?? 1, state.tour?.step ?? null);
+        const messageId = await ask(steps[step - 1].prompt);
+        state.view = "tour";
+        state.tour = { step, seq: (state.tour?.seq ?? 0) + 1, asked: { step, messageId: messageId ?? null, at: new Date().toISOString() } };
+        broadcast("state", snapshot());
+        return { step, id: steps[step - 1].id, prompt: steps[step - 1].prompt, messageId: messageId ?? null };
+    }
+
+    const TOUR_OPS = {
+        "/api/tour/step": (b) => setTourStep(b.step),
+        "/api/tour/ask": (b) => askTour(b.step),
+    };
 
     const server = createServer((req, res) => {
         handle(req, res).catch(() => {
@@ -251,6 +302,8 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
             broadcast("state", snapshot());
             return feature;
         },
+        setTourStep,
+        askTour,
         close() {
             clearTimeout(lensTimer);
             clearTimeout(clientTimer);

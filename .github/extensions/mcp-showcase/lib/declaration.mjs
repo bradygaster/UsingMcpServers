@@ -42,7 +42,7 @@ export const CANVAS = {
     },
     actions: [
         {
-            name: "show_view",
+            name: "select_view",
             description: "Switch an open MCP Showcase canvas to one of its views.",
             inputSchema: {
                 type: "object",
@@ -80,6 +80,31 @@ export const CANVAS = {
                     era: { type: "string", enum: ["2026-07-28", "2025-11-25"], description: "Protocol revision; reconnects if it differs from the current one." },
                 },
                 required: ["name"],
+                additionalProperties: false,
+            },
+        },
+        {
+            name: "get_state",
+            description: "Read what an open MCP Showcase canvas shows: the current view, selected feature and tour step, the Copilot lens's trace status, findings and most recent lane events (Copilot and wire), and the Live client's status, pending requests and last run. Use it to narrate what happened.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    limit: { type: "integer", minimum: 0, maximum: 100, default: 20, description: "How many of the most recent lens events to return." },
+                },
+                additionalProperties: false,
+            },
+        },
+        {
+            name: "start_tour",
+            description: "Start or move the guided tour: switches the canvas to the Tour view and shows one step per matrix feature. Returns the step's explanation, matrix row and a prepared prompt; to run the step, do what the prompt asks against the showcase server, then call get_state to see what the lens captured. Call again with 'next' until the last step.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    step: {
+                        type: "string",
+                        description: "1-based step number ('3'), 'next', 'previous', a behavior record id (for example 'mrtr') or an issue number ('#33'). Defaults to the first step.",
+                    },
+                },
                 additionalProperties: false,
             },
         },

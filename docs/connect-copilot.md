@@ -73,6 +73,9 @@ Verified with the Copilot app 1.5.0 on 2026-12-02: adding the `showcase-http` en
 returned its message. Steps and log details: [getting-started.md](getting-started.md#github-copilot-app).
 The `showcase-stdio` entry is **Untested** in the app.
 
+Once it's connected, open the MCP Showcase canvas from a session in this repository to watch what
+Copilot and the server do for each feature, or take its guided tour: [canvas.md](canvas.md).
+
 ## Automated smoke checks
 
 These need no cloud credentials and no Copilot client:

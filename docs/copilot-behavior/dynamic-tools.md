@@ -55,7 +55,7 @@ How it works with the SDK:
 | Copilot CLI (`-p`) | 1.0.118, `2026-07-28` | Yes. It opened `subscriptions/listen` with `toolsListChanged`, got the notification, ran `tools/list` again and called the new tool in the same turn, without reconnecting | **Supported** | Server log below, captured 2026-12-01 |
 | Copilot CLI (interactive) | Not captured | Unknown | **Untested** | The agent can't drive the interactive terminal UI. |
 | VS Code Copilot Chat | Not captured | Unknown | **Untested** | No interactive VS Code session was available to the agent. |
-| Copilot app | Not captured | Unknown | **Untested** | There is no way to point the app at a local server non-interactively. |
+| Copilot app | 1.5.0 (CLI 1.0.115-7), `showcase-http` | Yes. After `set_beta_tools` (`enabled=true`), `beta_word_count` and `beta_reverse_text` joined the agent's tool list in the same session and `beta_word_count` was called. With `enabled=false`, they left the list again | **Supported** | Canvas tour capture below, 2026-12-02 |
 
 ### Copilot CLI capture
 
@@ -78,6 +78,20 @@ Copilot answered:
 ```
 Initially, `set_beta_tools` was visible; `beta_word_count` and `beta_reverse_text` were not.
 Enabling beta tools exposed both. Calling `beta_word_count` with `the quick brown fox` returned 4 word(s).
+```
+
+### Copilot app capture
+
+Captured on 2026-12-02 while running step 2 of the canvas tour (`start_tour` with
+`dynamic-tools`, see [canvas.md](../canvas.md#guided-tour)). The agent was running in the Copilot app
+1.5.0 (CLI 1.0.115-7), with `showcase-http` at `http://localhost:5200/`:
+
+```
+showcase-http-set_beta_tools {enabled:true}   -> {"enabled":true,"changed":true,"tools":["beta_word_count","beta_reverse_text"]}
+(agent tool list now includes showcase-http-beta_word_count and showcase-http-beta_reverse_text)
+showcase-http-beta_word_count {text:"hello MCP tour"} -> 3 word(s)
+showcase-http-set_beta_tools {enabled:false}  -> {"enabled":false,"changed":true,...}
+(agent tool list no longer includes the beta tools)
 ```
 
 ### Replay steps for untested surfaces

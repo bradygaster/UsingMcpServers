@@ -25,7 +25,7 @@ Per the spec, `destructiveHint` is meaningful only when `readOnlyHint` is false.
 |---|---|---|---|
 | Copilot CLI | 1.0.118 | **Partially supported** | Uses `title`. Renders text, image, embedded text/blob and structured content. Surfaces both error kinds. Drops `resource_link` and `audio`. Annotations do not change approval. |
 | VS Code Copilot Chat | Not captured | **Untested** | Needs an interactive VS Code session. |
-| Copilot app | Not captured | **Untested** | Needs an interactive app session. |
+| Copilot app | 1.5.0 (CLI 1.0.115-7) | **Untested** | Partial capture only (canvas tour step 1, 2026-12-02): structured content, image and an `isError` result reach the agent. `resource_link`, `audio`, annotations and JSON-RPC errors weren't exercised. |
 
 ### Copilot CLI 1.0.118 findings (2026-12-01)
 
@@ -56,6 +56,17 @@ Transcript excerpt:
 ```
 
 Interactive confirmation prompts (approve once, approve for session) were not captured; doing so requires a person at the terminal.
+
+### Copilot app 1.5.0 partial capture (2026-12-02)
+
+From step 1 of the canvas tour (see [canvas.md](../canvas.md#guided-tour)), run by the agent in the
+Copilot app against `showcase-http`:
+
+| Call | What reached the agent |
+|---|---|
+| `get_weather` (Seattle) | The structured result as JSON text: `{"city":"Seattle","temperatureC":35,"conditions":"rain"}` |
+| `get_image` | The text block and the 8x8 PNG as an image |
+| `divide` 1 by 0 | A failed call: `MCP server 'showcase-http': An error occurred invoking 'divide': Cannot divide by zero. Choose a non-zero divisor.` The canvas lens recorded it as `tool.execution_complete` "call failed" |
 
 ### Replay steps
 
