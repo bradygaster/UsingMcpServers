@@ -3,7 +3,7 @@
 Covers issue #44. It takes you from a fresh clone to a tool call in a browser MCP client, then
 connects real AI clients. Each client section records what was observed, with the client version
 and date, or **Untested** with replay steps. Per-feature results are in the
-[Copilot behavior records](copilot-behavior/) (the combined matrix is pending #28).
+[Copilot behavior matrix](behavior-matrix.md).
 
 ## 1. Prerequisites
 
@@ -63,13 +63,13 @@ tunnels are public while they run; stop them when you're done.
 Observed with Copilot CLI 1.0.118 on 2026-12-01 (local) and 2026-12-02 (tunnel). Steps and
 transcripts are in [connect-copilot.md](connect-copilot.md#copilot-cli) and
 [public-tunnel.md](public-tunnel.md#captured-transcript-2026-12-02). Feature-by-feature results:
-[behavior records](copilot-behavior/) (matrix pending #28).
+[behavior matrix](behavior-matrix.md).
 
 ### VS Code Copilot Chat
 
 **Untested:** no interactive VS Code session was available to the agent. Replay steps:
 [connect-copilot.md](connect-copilot.md#vs-code-copilot-chat-untested). Feature results:
-[behavior records](copilot-behavior/) (matrix pending #28).
+[behavior matrix](behavior-matrix.md).
 
 ### GitHub Copilot app
 
@@ -88,7 +88,7 @@ steps 2–3:
 The server log identified the client as `github/autopilot 1.5.0` on revision `2026-07-28`. The app
 also called `skills/list` and offered the server's `mcp-showcase-tour` skill (see
 [skills.md](copilot-behavior/skills.md)). Remove the entry when you're done; it applies to every app
-session. Feature results: [behavior records](copilot-behavior/) (matrix pending #28).
+session. Feature results: [behavior matrix](behavior-matrix.md).
 
 ### Claude
 
@@ -101,7 +101,7 @@ authorized for this work. To replay:
 3. In a chat with the connector enabled, ask: "Call the echo tool with message 'claude'".
 4. Record the result with the [evidence template](copilot-behavior/_template.md).
 
-Feature results: [behavior records](copilot-behavior/) (matrix pending #28).
+Feature results: [behavior matrix](behavior-matrix.md).
 
 ### ChatGPT
 
@@ -115,7 +115,7 @@ for this work. To replay:
 3. In a chat with the connector enabled, ask: "Call the echo tool with message 'chatgpt'".
 4. Record the result with the [evidence template](copilot-behavior/_template.md).
 
-Feature results: [behavior records](copilot-behavior/) (matrix pending #28).
+Feature results: [behavior matrix](behavior-matrix.md).
 
 ## 6. Try these prompts
 

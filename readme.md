@@ -119,3 +119,6 @@ Next, connect Copilot, Claude or ChatGPT and try a prompt per feature:
 | Copilot CLI | 1.0.118 (2026-12-01) | Verified: HTTP, stdio, and workspace `.mcp.json` in a trusted folder |
 | VS Code Copilot Chat | n/a | Untested (replay steps in the doc) |
 | Copilot app | 1.5.0 (2026-12-02) | Verified: HTTP entry in `~/.copilot/mcp-config.json`, `echo` called |
+
+How each Copilot surface handles each MCP feature, with versions, dates, code, tests and
+evidence: [docs/behavior-matrix.md](docs/behavior-matrix.md).
