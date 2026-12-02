@@ -6,6 +6,7 @@ import { CANVAS, parseOpenInput } from "./lib/declaration.mjs";
 import { startShowcaseServer } from "./lib/server.mjs";
 import { COPILOT_EVENT_TYPES, createLens } from "./lib/lens.mjs";
 import { followTrace } from "./lib/trace-client.mjs";
+import { createLiveClient, listDemos, runDemo } from "./lib/live-client.mjs";
 
 const instances = new Map();
 let session;
@@ -24,8 +25,11 @@ async function refreshServers(entry) {
 
 async function openInstance(instanceId, input) {
     const lens = createLens({ serverName: input.serverName });
-    const entry = await startShowcaseServer({ instanceId, ...input, lens });
+    let entry;
+    const client = createLiveClient({ serverUrl: input.serverUrl, onChange: () => entry?.publishClient() });
+    entry = await startShowcaseServer({ instanceId, ...input, lens, client });
     entry.lens = lens;
+    entry.client = client;
     entry.trace = followTrace({
         serverUrl: input.serverUrl,
         onEvent: (event) => lens.addWireEvent(event) && entry.publishLens(),
@@ -42,6 +46,16 @@ function requireInstance(instanceId) {
     const entry = instances.get(instanceId);
     if (!entry) throw new CanvasError("not_open", `No open MCP Showcase canvas with instanceId '${instanceId}'.`);
     return entry;
+}
+
+// Live client errors carry codes (not_connected, connect_failed, ...) that
+// become CanvasError codes for the agent.
+async function asCanvasError(fn) {
+    try {
+        return await fn();
+    } catch (error) {
+        throw new CanvasError(error.code ?? "failed", error.message);
+    }
 }
 
 function asInvalidInput(fn) {
@@ -66,6 +80,21 @@ session = await joinSession({
                             return { instanceId: ctx.instanceId, view };
                         },
                     },
+                    {
+                        ...CANVAS.actions.find((a) => a.name === "list_demos"),
+                        handler: async (ctx) => {
+                            const entry = requireInstance(ctx.instanceId);
+                            return asCanvasError(() => listDemos(entry.client));
+                        },
+                    },
+                    {
+                        ...CANVAS.actions.find((a) => a.name === "run_demo"),
+                        handler: async (ctx) => {
+                            const entry = requireInstance(ctx.instanceId);
+                            entry.setView("client");
+                            return asCanvasError(() => runDemo(entry.client, ctx.input));
+                        },
+                    },
                 ],
                 open: async (ctx) => {
                     const input = asInvalidInput(() => parseOpenInput(ctx.input));
@@ -83,6 +112,7 @@ session = await joinSession({
                     if (entry) {
                         instances.delete(ctx.instanceId);
                         await entry.trace.stop();
+                        await entry.client.disconnect();
                         await entry.close();
                     }
                 },

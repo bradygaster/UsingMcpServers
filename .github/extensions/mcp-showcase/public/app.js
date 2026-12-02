@@ -1,6 +1,7 @@
 // Canvas shell: tabs driven by /api/state, kept in sync over /api/events.
 
 import { renderLens } from "./lens.js";
+import { mountClient } from "./client.js";
 
 const tabs = document.getElementById("tabs");
 const panels = document.getElementById("panels");
@@ -9,6 +10,15 @@ const serverUrl = document.getElementById("server-url");
 
 let views = [];
 let pendingLens = null;
+let liveClient = null;
+let pendingClient = null;
+
+function showClient(view) {
+  const panel = document.getElementById("panel-client");
+  if (!panel) return (pendingClient = view);
+  liveClient ??= mountClient(panel);
+  liveClient.update(view);
+}
 
 function showLens(lens) {
   const panel = document.getElementById("panel-lens");
@@ -60,6 +70,7 @@ function render(state) {
   }
   select(state.view);
   if (pendingLens) showLens(pendingLens), (pendingLens = null);
+  if (pendingClient) showClient(pendingClient), (pendingClient = null);
 }
 
 tabs.addEventListener("keydown", (event) => {
@@ -75,5 +86,6 @@ tabs.addEventListener("keydown", (event) => {
 const events = new EventSource("api/events");
 events.addEventListener("state", (event) => render(JSON.parse(event.data)));
 events.addEventListener("lens", (event) => showLens(JSON.parse(event.data)));
+events.addEventListener("client", (event) => showClient(JSON.parse(event.data)));
 events.addEventListener("open", () => dot.classList.add("live"));
 events.addEventListener("error", () => dot.classList.remove("live"));

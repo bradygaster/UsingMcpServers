@@ -28,7 +28,42 @@ const SECURITY_HEADERS = {
     "Cache-Control": "no-store",
 };
 
-export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, publicDir = PUBLIC_DIR }) {
+const MAX_BODY = 64 * 1024;
+const STATUS_FOR = { invalid_input: 400, not_connected: 409, connect_failed: 502, not_found: 404 };
+
+// POST /api/client/<op> handlers. Each takes the parsed JSON body.
+const CLIENT_OPS = {
+    connect: (c, b) => c.connect(b.era),
+    disconnect: (c) => c.disconnect(),
+    refresh: (c) => c.refreshCatalog(),
+    run: (c, b) => c.run(b.kind ?? "tool", b.name, b.args ?? {}),
+    cancel: (c, b) => c.cancel(b.runId),
+    answer: (c, b) => c.answer(b.pendingId, b.response),
+    roots: (c, b) => c.setRoots(b.roots),
+    loglevel: (c, b) => c.setLogLevel(b.level ?? null),
+    subscribe: (c, b) => c.subscribe(b.uri),
+    unsubscribe: (c, b) => c.unsubscribe(b.uri),
+    complete: (c, b) => c.complete(b.ref, b.argument, b.context),
+    clear: (c) => c.clearFeed(),
+};
+
+async function readJson(req) {
+    let size = 0;
+    const chunks = [];
+    for await (const chunk of req) {
+        size += chunk.length;
+        if (size > MAX_BODY) throw Object.assign(new Error("Body too large"), { status: 413 });
+        chunks.push(chunk);
+    }
+    if (size === 0) return {};
+    try {
+        const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (value && typeof value === "object" && !Array.isArray(value)) return value;
+    } catch {}
+    throw Object.assign(new Error("Body must be a JSON object"), { status: 400 });
+}
+
+export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, client, publicDir = PUBLIC_DIR }) {
     const root = resolve(publicDir) + sep;
     const state = { instanceId, serverUrl, serverName, view };
     const streams = new Set();
@@ -48,9 +83,15 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
 
     async function handle(req, res) {
         if (!hostAllowed(req.headers.host)) return send(res, 421, "Misdirected request");
+        const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+
+        if (req.method === "POST" && pathname.startsWith("/api/client/")) return handleClientOp(req, res, pathname.slice(12));
         if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
 
-        const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+        if (pathname === "/api/client") {
+            if (!client) return send(res, 404, "Not found");
+            return send(res, 200, JSON.stringify(client.view()), CONTENT_TYPES[".json"]);
+        }
 
         if (pathname === "/api/state") {
             return send(res, 200, JSON.stringify(snapshot()), CONTENT_TYPES[".json"]);
@@ -69,6 +110,7 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
             });
             res.write(`event: state\ndata: ${JSON.stringify(snapshot())}\n\n`);
             if (lens) res.write(`event: lens\ndata: ${JSON.stringify(lens.view())}\n\n`);
+            if (client) res.write(`event: client\ndata: ${JSON.stringify(client.view())}\n\n`);
             streams.add(res);
             req.on("close", () => streams.delete(res));
             return;
@@ -87,6 +129,28 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
             return send(res, 200, req.method === "HEAD" ? undefined : body, CONTENT_TYPES[extname(file)] ?? "application/octet-stream");
         } catch {
             return send(res, 404, "Not found");
+        }
+    }
+
+    // JSON-only POSTs: a cross-site form can't send application/json without a
+    // CORS preflight, which this server never grants.
+    async function handleClientOp(req, res, op) {
+        const json = (status, body) => send(res, status, JSON.stringify(body), CONTENT_TYPES[".json"]);
+        if (!client || !Object.hasOwn(CLIENT_OPS, op)) return json(404, { error: { code: "not_found", message: `Unknown operation '${op}'.` } });
+        if (!(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) {
+            return json(415, { error: { code: "unsupported_media_type", message: "Content-Type must be application/json." } });
+        }
+        let body;
+        try {
+            body = await readJson(req);
+        } catch (error) {
+            return json(error.status ?? 400, { error: { code: "invalid_input", message: error.message } });
+        }
+        try {
+            const result = await CLIENT_OPS[op](client, body);
+            return json(200, { result: result ?? null });
+        } catch (error) {
+            return json(STATUS_FOR[error.code] ?? 500, { error: { code: error.code ?? "error", message: error.message } });
         }
     }
 
@@ -122,12 +186,22 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
         }, 100);
     }
 
+    let clientTimer = null;
+    function publishClient() {
+        if (!client || clientTimer) return;
+        clientTimer = setTimeout(() => {
+            clientTimer = null;
+            broadcast("client", client.view());
+        }, 50);
+    }
+
     return {
         url: `http://${LOOPBACK}:${port}/`,
         address: server.address(),
         state,
         broadcast,
         publishLens,
+        publishClient,
         setView(next) {
             if (!VIEW_IDS.includes(next)) {
                 throw new Error(`Unknown view '${next}'. Expected one of: ${VIEW_IDS.join(", ")}`);
@@ -138,6 +212,7 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
         },
         close() {
             clearTimeout(lensTimer);
+            clearTimeout(clientTimer);
             for (const res of streams) res.end();
             streams.clear();
             return new Promise((ok) => {
