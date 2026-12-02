@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { startShowcaseServer } from "../lib/server.mjs";
 import { DEFAULT_SERVER_URL, VIEW_IDS } from "../lib/declaration.mjs";
+import { createLens } from "../lib/lens.mjs";
 
 const start = () => startShowcaseServer({ instanceId: "t1", serverUrl: DEFAULT_SERVER_URL, view: "matrix" });
 
@@ -117,4 +118,20 @@ test("close stops the listener and ends open event streams", async () => {
     await s.close();
     await ended;
     await assert.rejects(get(s.url), { code: "ECONNREFUSED" });
+});
+
+test("serves the lens view only when a lens is attached", async () => {
+    const plain = await start();
+    const withLens = await startShowcaseServer({ instanceId: "t2", serverUrl: DEFAULT_SERVER_URL, view: "lens", lens: createLens() });
+    try {
+        assert.equal((await get(plain.url + "api/lens")).status, 404);
+        const res = await get(withLens.url + "api/lens");
+        assert.equal(res.status, 200);
+        const body = JSON.parse(res.body);
+        assert.equal(body.serverName, "showcase-http");
+        assert.deepEqual(body.entries, []);
+    } finally {
+        await plain.close();
+        await withLens.close();
+    }
 });

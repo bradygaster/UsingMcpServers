@@ -43,6 +43,7 @@ filled in by a later issue in the [canvas epic (#92)](https://github.com/bradyga
 | Name | Kind | Shape |
 |---|---|---|
 | `serverUrl` | Open input | Showcase MCP endpoint, `http` or `https`. Default `http://localhost:5200/` |
+| `serverName` | Open input | The name Copilot's MCP config uses for the showcase server; the lens keeps only that server's events. Default `showcase-http` |
 | `view` | Open input | `matrix`, `lens`, `wire`, `client`, `apps` or `tour`. Default `matrix` |
 | `show_view` | Action | `{ "view": "<view>" }`: switches an open canvas to that tab |
 
@@ -114,6 +115,68 @@ Fields without a value are omitted. `WireTraceTests` covers the default-off 404,
 non-Development 404, refusal of foreign `Host` and forwarded requests, request, response and
 progress events for `echo` and `long_running_task`, redaction, and the ring buffer's bound.
 
+## Copilot lens
+
+The **Copilot lens** tab (#96) puts what Copilot's session reports next to what the server actually
+saw on the wire, so you can see which MCP features Copilot surfaces and how.
+
+![The Copilot lens: Copilot session events on the left, the server's wire trace on the right](images/canvas-lens-dark.png)
+
+- **Copilot lane:** `extension.mjs` subscribes to the session with `session.on(...)` and keeps
+  `tool.execution_start`, `tool.execution_progress`, `tool.execution_complete`,
+  `elicitation.requested`/`completed`, `sampling.requested`/`completed`, `mcp.tools.list_changed`
+  and the `session.mcp_*` server-status events, filtered to `serverName`. Follow-up events that
+  carry no server name (progress, completion) are kept by the `toolCallId` or `requestId` of an
+  event that did. Server status comes from `session.rpc.mcp.list()`, because the extension starts
+  after the session's own MCP load events have fired.
+- **Wire lane:** `lib/trace-client.mjs` follows the server's [wire trace](#server-wire-trace) and
+  reconnects with `Last-Event-ID`. If the trace is off, the lane says so and how to turn it on.
+- **Correlation** (`lib/lens.mjs`, pure and tested from recorded fixtures). Each pairing is tagged
+  with the evidence it used:
+
+  | Tag | Evidence |
+  |---|---|
+  | `toolCallId` | Copilot's `tools/call` carries `params._meta["com.github.copilot/toolCallId"]`, the same ID as its `tool.execution_*` events |
+  | `JSON-RPC id` | A response or error with the same session and id as a grouped request |
+  | `progressToken` | `notifications/progress` with the token of a grouped `tools/call` |
+  | `in-flight call` | A request made while exactly one tool call was in flight (elicitation, sampling, roots) |
+  | `requestId` | `*.completed` events joined to their `*.requested` event |
+  | `time only` | No shared id; nearest event within 5 seconds (`list_changed`, or `tools/call` without `_meta`) |
+
+  Uncorrelated `tools/list`, `skills/list`, other list calls and `ping` are folded into one
+  **polling** row per run.
+- **Findings** list each feature that showed up on the wire, with **observed** (Copilot raised the
+  matching session event), **not observed**, or **no host event** (Copilot has no session event for
+  it, such as logging), and link to its [behavior record](copilot-behavior/).
+
+### What the lens showed
+
+Copilot app 1.5.0 (client `github/autopilot 1.5.0`, protocol `2026-07-28`), 2026-12-02, macOS,
+showcase server connected as `showcase-http` over HTTP:
+
+- **Tools:** every `tools/call` carried `_meta["com.github.copilot/toolCallId"]`, so tool calls
+  matched exactly. Copilot also sent the `progressToken` in `_meta`.
+- **Progress:** each `notifications/progress` was followed about 1 ms later by a
+  `tool.execution_progress` event with a message like `1/3 (33%): Step 1 of 3`.
+- **Dynamic tools:** `mcp.tools.list_changed` fired at the same millisecond as the server's
+  `notifications/tools/list_changed`. The server sent one per MCP session (Copilot held two), and
+  only one is paired.
+- **Elicitation:** with protocol `2026-07-28` the server asked through a multi round-trip result,
+  `result.inputRequests.<key>.method = "elicitation/create"`; there was no separate
+  `elicitation/create` request. Copilot raised `elicitation.requested` with no `toolCallId`, so the
+  lens joins it through the in-flight call. When the form was answered about 14 hours later, the
+  call failed with "Transport closed".
+- **Polling:** Copilot called `skills/list` every few seconds and `tools/list` around tool calls.
+
+Limits:
+
+- An extension can't add an MCP server to the session (`joinSession` has no option for it), so
+  connect the server yourself as in [Connect Copilot](connect-copilot.md).
+- Copilot events from before the canvas opened aren't captured. The wire trace replays its buffer,
+  so earlier wire rows appear without a Copilot partner.
+- Sampling, roots, cancellation and resource events weren't exercised in this run. Their rows are
+  wired up but **Untested** in the app.
+
 ## Load it in the Copilot app
 
 The app discovers extensions in a project's `.github/extensions/` folder and in your user extensions
@@ -156,4 +219,7 @@ node --test .github/extensions/mcp-showcase/test/*.test.mjs
 They check that the server binds only to `127.0.0.1`, closing stops it and ends event streams, the
 API returns the expected state, `show_view` changes reach the panel stream, foreign `Host` headers,
 path traversal and non-`GET` methods are refused, and `extension.json` matches `lib/declaration.mjs`.
+The lens tests replay events recorded from the Copilot app (`test/fixtures/`, with synthetic form
+data) through the normalizer, correlator, findings and poll folding, and the trace client is tested
+against a local SSE server (404, streaming and `Last-Event-ID` resume).
 CI runs them in the `canvas` job, along with `node --check` on every extension file.
