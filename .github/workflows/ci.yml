@@ -28,3 +28,18 @@ jobs:
         run: dotnet test --solution TranslationAgent.sln -c Release --no-build
         env:
           MCP_TEST_PROTOCOL_VERSION: "2025-11-25"
+
+  canvas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Syntax check
+        run: find .github/extensions/mcp-showcase -name '*.mjs' -o -name '*.js' | xargs -n1 node --check
+
+      - name: Test
+        run: node --test .github/extensions/mcp-showcase/test/*.test.mjs
