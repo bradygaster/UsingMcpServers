@@ -49,6 +49,71 @@ filled in by a later issue in the [canvas epic (#92)](https://github.com/bradyga
 Ask Copilot in the app, for example: "Open the MCP Showcase canvas on the wire trace view", or
 "Switch the MCP Showcase canvas to the tour."
 
+## Server wire trace
+
+The **Wire trace** tab (#94) reads a feed of the JSON-RPC traffic the showcase server receives and
+sends. The feed lives on the server, in `src/McpShowcase.Server/WireTrace/`.
+
+- **Capture:** the `WireTrace` feature module adds the SDK's message filters,
+  `WithMessageFilters(f => { f.AddIncomingFilter(...); f.AddOutgoingFilter(...); })`, so every
+  request, response, error and notification is seen in both directions. The same filters run on
+  stdio; stdio traffic goes into the same buffer, but only the HTTP server serves the feed.
+- **Switch:** off by default. The server records and maps the endpoint only when the environment is
+  Development **and** `Showcase:Trace:Enabled` is `true`. In any other environment the flag is
+  ignored and the path returns 404. For example:
+
+  ```bash
+  dotnet run --project src/McpShowcase.Server -- --Showcase:Trace:Enabled=true
+  # or: Showcase__Trace__Enabled=true
+  ```
+
+- **Endpoint:** `GET /_showcase/trace` returns `text/event-stream`. It first replays the ring buffer
+  (the most recent `Showcase:Trace:Capacity` events, 500 by default), then streams live. Each SSE
+  event is `event: trace` with `id` set to the sequence number, so `Last-Event-ID` resumes without
+  duplicates.
+- **Who can read it:** loopback callers only. The request's `Host` must be `localhost`,
+  `127.0.0.1` or `[::1]`, and requests with `X-Forwarded-For`, `X-Forwarded-Host` or `Forwarded`
+  headers are refused (404). That keeps the feed off the opt-in Dev Tunnel
+  ([public-tunnel.md](public-tunnel.md)), which forwards from loopback. The endpoint has no CORS
+  headers. It isn't behind MCP authentication, so only turn it on for local development.
+- **Redaction:** before an event is stored, values under keys such as `authorization`, `cookie`,
+  `token`, `access_token`, `refresh_token`, `id_token`, `apiKey`/`api_key`, `client_secret`, and
+  any key containing `password` or `secret` are replaced with `[redacted]`, at any depth. Protocol
+  fields such as `progressToken` and `nextCursor` are kept. The feed carries message bodies only, not
+  HTTP headers.
+
+### Event shape
+
+```json
+{
+  "seq": 42,
+  "timestamp": "2026-12-02T18:04:05.123+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "7",
+  "method": "tools/call",
+  "sessionId": "c1f0...",
+  "progressToken": "trace-progress",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "payload": { "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "...": "..." } }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `direction` | `in` (client to server) or `out` (server to client) |
+| `kind` | `request`, `response`, `error` or `notification` |
+| `id` | JSON-RPC id, for requests, responses and errors |
+| `method` | The method; for a response or error, the method of the request it answers |
+| `sessionId` | The `Mcp-Session-Id` when the transport has a session; stateless 2026-07-28 requests have none |
+| `progressToken` | From `params._meta.progressToken`, or `params.progressToken` on `notifications/progress` |
+| `traceparent` | W3C trace context from `params._meta.traceparent` |
+| `payload` | The whole message after redaction |
+
+Fields without a value are omitted. `WireTraceTests` covers the default-off 404, the
+non-Development 404, refusal of foreign `Host` and forwarded requests, request, response and
+progress events for `echo` and `long_running_task`, redaction, and the ring buffer's bound.
+
 ## Load it in the Copilot app
 
 The app discovers extensions in a project's `.github/extensions/` folder and in your user extensions
