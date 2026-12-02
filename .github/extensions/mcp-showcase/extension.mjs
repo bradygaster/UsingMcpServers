@@ -8,6 +8,8 @@ import { COPILOT_EVENT_TYPES, createLens } from "./lib/lens.mjs";
 import { followTrace } from "./lib/trace-client.mjs";
 import { createLiveClient, listDemos, runDemo } from "./lib/live-client.mjs";
 import { findFeature, loadMatrix, matrixRoutes } from "./lib/matrix.mjs";
+import { loadTour } from "./lib/tour.mjs";
+import { describeState, parseLimit } from "./lib/agent-state.mjs";
 
 const instances = new Map();
 let session;
@@ -28,7 +30,16 @@ async function openInstance(instanceId, input) {
     const lens = createLens({ serverName: input.serverName });
     let entry;
     const client = createLiveClient({ serverUrl: input.serverUrl, onChange: () => entry?.publishClient() });
-    entry = await startShowcaseServer({ instanceId, ...input, lens, client, routes: matrixRoutes() });
+    entry = await startShowcaseServer({
+        instanceId,
+        ...input,
+        lens,
+        client,
+        routes: matrixRoutes(),
+        tour: () => loadTour(),
+        // "Ask Copilot to try this": queues the step's prepared prompt as a user message.
+        ask: (prompt) => session.send({ prompt }),
+    });
     entry.lens = lens;
     entry.client = client;
     entry.trace = followTrace({
@@ -67,55 +78,57 @@ function asInvalidInput(fn) {
     }
 }
 
+// Action handlers by name; the declarations (and their order) come from CANVAS
+// so the registration always matches extension.json.
+const HANDLERS = {
+    select_view: async (ctx) => {
+        const entry = requireInstance(ctx.instanceId);
+        const view = asInvalidInput(() => entry.setView(ctx.input?.view));
+        return { instanceId: ctx.instanceId, view };
+    },
+    show_feature: async (ctx) => {
+        const entry = requireInstance(ctx.instanceId);
+        return asCanvasError(async () => {
+            const row = findFeature(await loadMatrix(), ctx.input?.feature);
+            entry.focusFeature(row.id);
+            return {
+                instanceId: ctx.instanceId,
+                feature: row.id,
+                label: row.feature,
+                issue: row.issue,
+                revisions: row.revisions,
+                support: row.support.map(({ surface, version, date, status, text }) => ({ surface, version, date, status, summary: text })),
+                record: row.record?.path ?? null,
+            };
+        });
+    },
+    get_state: async (ctx) => {
+        const entry = requireInstance(ctx.instanceId);
+        const limit = asInvalidInput(() => parseLimit(ctx.input?.limit));
+        const tour = entry.state.tour ? await loadTour().catch(() => null) : null;
+        return describeState({ state: entry.state, lensView: entry.lens.view(), clientView: entry.client.view(), tour, limit });
+    },
+    start_tour: async (ctx) => {
+        const entry = requireInstance(ctx.instanceId);
+        return asCanvasError(async () => ({ instanceId: ctx.instanceId, ...(await entry.setTourStep(ctx.input?.step)) }));
+    },
+    list_demos: async (ctx) => {
+        const entry = requireInstance(ctx.instanceId);
+        return asCanvasError(() => listDemos(entry.client));
+    },
+    run_demo: async (ctx) => {
+        const entry = requireInstance(ctx.instanceId);
+        entry.setView("client");
+        return asCanvasError(() => runDemo(entry.client, ctx.input));
+    },
+};
+
 session = await joinSession({
     canvases: {
         definitions: [
             createCanvas({
                 ...CANVAS,
-                actions: [
-                    {
-                        ...CANVAS.actions.find((a) => a.name === "show_view"),
-                        handler: async (ctx) => {
-                            const entry = requireInstance(ctx.instanceId);
-                            const view = asInvalidInput(() => entry.setView(ctx.input?.view));
-                            return { instanceId: ctx.instanceId, view };
-                        },
-                    },
-                    {
-                        ...CANVAS.actions.find((a) => a.name === "show_feature"),
-                        handler: async (ctx) => {
-                            const entry = requireInstance(ctx.instanceId);
-                            return asCanvasError(async () => {
-                                const row = findFeature(await loadMatrix(), ctx.input?.feature);
-                                entry.focusFeature(row.id);
-                                return {
-                                    instanceId: ctx.instanceId,
-                                    feature: row.id,
-                                    label: row.feature,
-                                    issue: row.issue,
-                                    revisions: row.revisions,
-                                    support: row.support.map(({ surface, version, date, status, text }) => ({ surface, version, date, status, summary: text })),
-                                    record: row.record?.path ?? null,
-                                };
-                            });
-                        },
-                    },
-                    {
-                        ...CANVAS.actions.find((a) => a.name === "list_demos"),
-                        handler: async (ctx) => {
-                            const entry = requireInstance(ctx.instanceId);
-                            return asCanvasError(() => listDemos(entry.client));
-                        },
-                    },
-                    {
-                        ...CANVAS.actions.find((a) => a.name === "run_demo"),
-                        handler: async (ctx) => {
-                            const entry = requireInstance(ctx.instanceId);
-                            entry.setView("client");
-                            return asCanvasError(() => runDemo(entry.client, ctx.input));
-                        },
-                    },
-                ],
+                actions: CANVAS.actions.map((a) => ({ ...a, handler: HANDLERS[a.name] })),
                 open: async (ctx) => {
                     const input = asInvalidInput(() => parseOpenInput(ctx.input));
                     let entry = instances.get(ctx.instanceId);

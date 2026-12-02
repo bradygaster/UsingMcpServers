@@ -80,3 +80,27 @@ export function renderLens(root, lens) {
     lanes,
   );
 }
+
+// Wire trace view (#94 scope, built here for #99's every-view walkthrough): the
+// lens's wire lane on its own, so the server side of a tour step reads top to bottom.
+export function renderWire(root, lens) {
+  const rows = lens.entries.filter((e) => e.lane === "wire").slice(-300);
+  const table = el("table", { class: "wire-table", "aria-label": "Wire trace" },
+    el("thead", {}, el("tr", {}, el("th", {}, "Time"), el("th", {}, "Direction"), el("th", {}, "Kind"), el("th", {}, "Method"), el("th", {}, "Summary"))));
+  const body = el("tbody");
+  for (const e of rows) {
+    body.append(el("tr", {},
+      el("td", {}, el("code", {}, e.until && e.until !== e.at ? `${time(e.at)}–${time(e.until)}` : time(e.at))),
+      el("td", {}, e.kind === "poll" ? "↔" : e.direction === "in" ? "→ server" : "← server"),
+      el("td", {}, e.kind),
+      el("td", {}, e.method ? el("code", {}, e.method) : ""),
+      el("td", {}, e.summary ?? "")));
+  }
+  table.append(body);
+  root.replaceChildren(
+    el("h2", {}, "Wire trace"),
+    el("p", {}, "Trace: ", lens.trace.status, lens.trace.detail ? el("span", { class: "muted" }, ` · ${lens.trace.detail}`) : null),
+    el("p", { class: "muted" }, "JSON-RPC traffic the showcase server saw from every client (Copilot, the Live client, the Inspector), from its trace stream. Polling runs are folded into one row. The Copilot lens tab shows the same rows beside Copilot's own events."),
+    rows.length ? table : el("p", { class: "muted" }, "No traffic yet. Start the server with --Showcase:Trace:Enabled=true and ask Copilot to call a showcase tool."),
+  );
+}

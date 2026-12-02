@@ -75,6 +75,10 @@ Next, connect Copilot, Claude or ChatGPT and try a prompt per feature:
 How each Copilot surface handles each MCP feature, with versions, dates, code, tests and
 evidence: [docs/behavior-matrix.md](docs/behavior-matrix.md).
 
+In the Copilot app, the MCP Showcase canvas puts the matrix, Copilot's own MCP events, the server's
+wire trace, a live MCP client, MCP Apps and a guided tour in one side panel:
+[docs/canvas.md](docs/canvas.md).
+
 The server also packs as a .NET tool with MCP Registry metadata (`server.json`). It isn't published
 yet; local install steps and the approval-gated publish commands are in
 [docs/registry.md](docs/registry.md).

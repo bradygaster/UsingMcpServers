@@ -6,17 +6,18 @@ lives in this repository at [`.github/extensions/mcp-showcase/`](../.github/exte
 It's local-development tooling: it only listens on loopback, uses synthetic data, and sends nothing
 to third parties.
 
-This page covers the scaffold (#93): the panel shell, its tabs and how to load it. Each tab is
-filled in by a later issue in the [canvas epic (#92)](https://github.com/bradygaster/UsingMcpServers/issues/92):
+This page is the walkthrough for the whole canvas, built in the
+[canvas epic (#92)](https://github.com/bradygaster/UsingMcpServers/issues/92). It starts with the
+panel shell and how to load it (#93), then covers each tab:
 
-| Tab | What it will show | Issue |
+| Tab | What it shows | Issue |
 |---|---|---|
 | Matrix | Every MCP feature, the C# SDK API behind it, and each Copilot surface's behavior | #95 |
 | Copilot lens | The Copilot session's own MCP events next to the server's wire trace | #96 |
 | Wire trace | Live JSON-RPC traffic to and from the showcase server | #94 |
 | Live client | Drive the server yourself and answer elicitation, sampling, roots and task requests | #97 |
 | Apps | Render the server's MCP Apps `ui://` resources | #98 |
-| Tour | A guided walk through every feature | #99 |
+| [Tour](#guided-tour) | A guided walk through every feature, with **Ask Copilot to try this** | #99 |
 
 ![The canvas shell in dark mode](images/canvas-shell-dark.png)
 
@@ -34,7 +35,8 @@ filled in by a later issue in the [canvas epic (#92)](https://github.com/bradyga
   - `GET /api/state`: instance ID, MCP server URL, current view and the list of views.
   - `GET /api/events`: a server-sent event stream; `state` events push view changes to the panel.
 - The server only answers requests whose `Host` is `127.0.0.1:<port>` or `localhost:<port>`, refuses
-  paths outside `public/`, accepts only `GET`/`HEAD`, and sends a `default-src 'self'` Content
+  paths outside `public/`, accepts only `GET`/`HEAD` except for the JSON-only `POST` routes the Live
+  client and Tour tabs use, and sends a `default-src 'self'` Content
   Security Policy. The panel loads no external assets. Closing the canvas closes its server.
 - The panel follows the system light or dark theme (`prefers-color-scheme`).
 
@@ -45,10 +47,18 @@ filled in by a later issue in the [canvas epic (#92)](https://github.com/bradyga
 | `serverUrl` | Open input | Showcase MCP endpoint, `http` or `https`. Default `http://localhost:5200/` |
 | `serverName` | Open input | The name Copilot's MCP config uses for the showcase server; the lens keeps only that server's events. Default `showcase-http` |
 | `view` | Open input | `matrix`, `lens`, `wire`, `client`, `apps` or `tour`. Default `matrix` |
-| `show_view` | Action | `{ "view": "<view>" }`: switches an open canvas to that tab |
+| `select_view` | Action | `{ "view": "<view>" }`: switches an open canvas to that tab |
+| `show_feature` | Action | `{ "feature": "<id, name or #issue>" }`: selects a matrix row. See [Matrix](#matrix) |
+| `get_state` | Action | `{ "limit"?: 0-100 }`: what the panel shows now: view, selected feature, tour step, lens trace and findings, the newest `limit` lens events (default 20), and the Live client's status and last run |
+| `start_tour` | Action | `{ "step"?: "<n>" \| "next" \| "previous" \| "<feature id>" \| "#<issue>" }`: opens the Tour tab on that step (default 1) and returns it. See [Guided tour](#guided-tour) |
+| `list_demos`, `run_demo` | Action | Drive the Live client. See [Live client](#live-client) |
 
-Ask Copilot in the app, for example: "Open the MCP Showcase canvas on the wire trace view", or
-"Switch the MCP Showcase canvas to the tour."
+Every action declared in `extension.json` is registered from the same `lib/declaration.mjs` list, in
+the same order, with handlers looked up by name. The app compares the live registration with the
+sidecar and withdraws the canvas if they differ (see [What was verified](#what-was-verified-2)).
+
+Ask Copilot in the app, for example: "Open the MCP Showcase canvas on the wire trace view",
+"Start the MCP Showcase tour", or "What is the MCP Showcase canvas showing right now?"
 
 ## Server wire trace
 
@@ -421,6 +431,64 @@ Playwright on the canvas's loopback server:
 For how Copilot surfaces themselves handle this view, see
 [MCP Apps behavior](copilot-behavior/apps.md).
 
+## Guided tour
+
+The **Tour** tab walks through every row of the [behavior matrix](behavior-matrix.md), one step per
+feature, in matrix order (27 steps). `lib/tour.mjs` pairs each matrix row with a short explanation
+and a prompt that exercises it against `showcase-http`. If a row is added to or removed from the
+matrix without a tour step, the tour fails to load (and a test fails), so the two can't drift.
+
+![The Tour tab on step 1, after Ask Copilot to try this sent the prompt](images/canvas-tour-light.png)
+
+Each step shows:
+
+- The feature, its issue and what the server does.
+- Its support on every Copilot surface, read live from the matrix, with a link to the behavior record.
+- The prompt, and **Ask Copilot to try this**, which sends exactly that prompt to the Copilot session
+  with `session.send({ prompt })` from `@microsoft/copilot-sdk`. The session runs it as your next
+  message (`send` enqueues by default).
+- Buttons to the **Copilot lens** and **Wire trace** tabs, to watch what Copilot and the server did.
+
+The panel can only send the tour's own prompts: `POST /api/tour/ask` takes a step, never prompt
+text, and like every `POST` route it accepts only `application/json`, so a cross-site form can't
+trigger it. Outside the app (no session to send to) the button is disabled.
+
+An agent drives the same tour with canvas actions:
+
+```text
+start_tour {}                  -> step 1 (tools)
+start_tour { "step": "next" }  -> step 2 (dynamic-tools)
+start_tour { "step": "#33" }   -> the MRTR step
+get_state  { "limit": 5 }      -> current step, whether it was asked, and the newest lens events
+```
+
+An unknown step fails with `invalid_input` and lists the valid ids.
+
+![The Wire trace tab: the server's JSON-RPC traffic, with polling folded](images/canvas-wire-light.png)
+
+### Tour run (Copilot app 1.5.0, 2026-12-02)
+
+Run by the agent from a session in this repository, with `showcase-http` at `http://localhost:5200/`
+and the server's trace enabled:
+
+- `open_canvas` (`extensionId: "project:mcp-showcase"`, `view: "tour"`) opened the panel.
+  `start_tour` with `{}`, `next`, `previous`, `dynamic-tools`, `#13`, `27` and `tools` returned the
+  expected steps. A bad step returned the `invalid_input` message.
+- **Step 1 (tools):** `get_weather`, `get_image` and `divide` 1 by 0 ran. `get_state` then showed the
+  three `tool.execution_complete` events correlated with the wire trace and the **Tool calls**
+  finding observed. What reached the agent is in [tools.md](copilot-behavior/tools.md).
+- **Step 2 (dynamic tools):** after `set_beta_tools` (`enabled=true`), the beta tools joined the
+  agent's tool list and `beta_word_count` was called. The lens recorded `tools/list_changed`. This
+  moved the app's status in [dynamic-tools.md](copilot-behavior/dynamic-tools.md) from **Untested**
+  to **Supported**.
+- **Ask Copilot to try this:** clicked on step 1 from a browser on the panel's loopback URL.
+  `session.send` returned a message ID, `get_state` reported it under `tour.asked`, and the panel
+  showed "Asked at …". The prompt was queued as the session's next message.
+- The other 25 steps weren't run in the app. Their records are unchanged: steps that need a person
+  (elicitation forms, sampling approval, OAuth sign-in) can't be completed by an agent. To replay a
+  step, open the canvas, select it and click **Ask Copilot to try this**, then compare the lens with
+  the step's record.
+
 ## Load it in the Copilot app
 
 The app discovers extensions in a project's `.github/extensions/` folder and in your user extensions
@@ -443,8 +511,8 @@ Copilot app 1.5.0, 2026-12-02, macOS:
 
 - **User scope: works.** With the folder copied to `~/.copilot/extensions/mcp-showcase/`, the
   extension listed as **dormant** (advertised from `extension.json`, not started). `open_canvas`
-  started it and returned the loopback URL; `show_view` switched the open panel's tab over the event
-  stream. The screenshots on this page are from that run.
+  started it and returned the loopback URL; `show_view` (now `select_view`) switched the open
+  panel's tab over the event stream. The screenshots on this page are from that run.
 - **Session scope with the sidecar: fails.** Copied into a session's `extensions/` folder, opening
   the canvas failed with "did not register its advertised contribution mcp-showcase with matching
   metadata; declaration withdrawn". The app registered the session extension under two IDs
@@ -454,6 +522,11 @@ Copilot app 1.5.0, 2026-12-02, macOS:
   extension listed as `project:mcp-showcase`, dormant until `open_canvas` (with
   `extensionId: "project:mcp-showcase"`, because a user-scope copy was also installed) started it.
   See the [Matrix](#matrix) section.
+- **Registration order matters.** After the tour actions were added, opening the project canvas
+  failed with the same "matching metadata" error, because `extension.mjs` registered the actions in
+  a different order from `extension.json`. Building the registered list from `lib/declaration.mjs`
+  fixed it (2026-12-02). The session-scope failure above may have the same cause; it hasn't been
+  retried.
 
 ## Tests
 
@@ -464,12 +537,16 @@ node --test .github/extensions/mcp-showcase/test/*.test.mjs
 ```
 
 They check that the server binds only to `127.0.0.1`, closing stops it and ends event streams, the
-API returns the expected state, `show_view` changes reach the panel stream, foreign `Host` headers,
+API returns the expected state, `select_view` changes reach the panel stream, foreign `Host` headers,
 path traversal and non-`GET` methods are refused, and `extension.json` matches `lib/declaration.mjs`.
 The matrix tests (`test/matrix.test.mjs`) load the real matrix and check every `## Matrix` row is
 present with a status per surface, that a record without its revisions line, a cell without a
 status, or a record without a row fails the load, that edits show on the next load, and that the
 routes and `show_feature`'s focus reach the panel state.
+The tour tests (`test/tour.test.mjs`) check there's one step per matrix row in matrix order, that
+drift either way fails the load, step resolution (`next`, `previous`, ids, `#issue`, bad input), the
+`/api/tour` routes, that **Ask** sends only the step's own prompt and refuses non-JSON bodies, and the
+`get_state` shape.
 The lens tests replay events recorded from the Copilot app (`test/fixtures/`, with synthetic form
 data) through the normalizer, correlator, findings and poll folding, and the trace client is tested
 against a local SSE server (404, streaming and `Last-Event-ID` resume).
