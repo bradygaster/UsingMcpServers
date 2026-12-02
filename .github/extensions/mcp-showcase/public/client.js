@@ -248,7 +248,7 @@ export function mountClient(panel) {
     const item = (label, sel, title) => el("li", {}, el("button", { type: "button", class: "link", title, "aria-current": selected && selected.key === sel.key ? "true" : null, onclick: () => select(sel) }, label));
     const pageNote = Object.entries(c.pages).filter(([, n]) => n > 1).map(([k, n]) => `${k}: ${n} pages`).join(", ");
     fill(catalog, 
-      ...c.groups.map((g) => el("details", { open: true }, el("summary", {}, g.label, el("span", { class: "count" }, String(g.tools.length))),
+      ...c.groups.map((g) => el("details", { open: true, "data-feature": g.id }, el("summary", {}, g.label, el("span", { class: "count" }, String(g.tools.length))),
         el("ul", {}, g.tools.map((t) => item(t.name, { key: `tool:${t.name}`, kind: "tool", name: t.name, schema: t.inputSchema, item: t, feature: g }, t.description))))),
       el("details", { open: true }, el("summary", {}, "Prompts", el("span", { class: "count" }, String(c.prompts.length))),
         el("ul", {}, c.prompts.map((p) => item(p.name, { key: `prompt:${p.name}`, kind: "prompt", name: p.name, item: p, schema: promptSchema(p) }, p.description)))),

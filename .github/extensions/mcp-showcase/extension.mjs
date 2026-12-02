@@ -7,6 +7,7 @@ import { startShowcaseServer } from "./lib/server.mjs";
 import { COPILOT_EVENT_TYPES, createLens } from "./lib/lens.mjs";
 import { followTrace } from "./lib/trace-client.mjs";
 import { createLiveClient, listDemos, runDemo } from "./lib/live-client.mjs";
+import { findFeature, loadMatrix, matrixRoutes } from "./lib/matrix.mjs";
 
 const instances = new Map();
 let session;
@@ -27,7 +28,7 @@ async function openInstance(instanceId, input) {
     const lens = createLens({ serverName: input.serverName });
     let entry;
     const client = createLiveClient({ serverUrl: input.serverUrl, onChange: () => entry?.publishClient() });
-    entry = await startShowcaseServer({ instanceId, ...input, lens, client });
+    entry = await startShowcaseServer({ instanceId, ...input, lens, client, routes: matrixRoutes() });
     entry.lens = lens;
     entry.client = client;
     entry.trace = followTrace({
@@ -78,6 +79,25 @@ session = await joinSession({
                             const entry = requireInstance(ctx.instanceId);
                             const view = asInvalidInput(() => entry.setView(ctx.input?.view));
                             return { instanceId: ctx.instanceId, view };
+                        },
+                    },
+                    {
+                        ...CANVAS.actions.find((a) => a.name === "show_feature"),
+                        handler: async (ctx) => {
+                            const entry = requireInstance(ctx.instanceId);
+                            return asCanvasError(async () => {
+                                const row = findFeature(await loadMatrix(), ctx.input?.feature);
+                                entry.focusFeature(row.id);
+                                return {
+                                    instanceId: ctx.instanceId,
+                                    feature: row.id,
+                                    label: row.feature,
+                                    issue: row.issue,
+                                    revisions: row.revisions,
+                                    support: row.support.map(({ surface, version, date, status, text }) => ({ surface, version, date, status, summary: text })),
+                                    record: row.record?.path ?? null,
+                                };
+                            });
                         },
                     },
                     {

@@ -1,5 +1,7 @@
 # Elicitation: form mode and URL mode
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #19. Elicitation lets a tool ask the user for structured input, or send them to a web
 page, instead of returning a list of options for the model to guess from. The `Elicitation` feature
 (`Features:Elicitation`, `src/McpShowcase.Server/Elicitation/`) owns these demos. How MRTR rounds

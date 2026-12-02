@@ -52,6 +52,18 @@ export const CANVAS = {
             },
         },
         {
+            name: "show_feature",
+            description: "Switch an open MCP Showcase canvas to the Matrix view and select one feature's row, opening its behavior record. Returns that row's support status per Copilot surface.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    feature: { type: "string", description: "Behavior record id (for example 'tools' or 'mrtr'), issue number ('#33'), or a unique part of the feature name." },
+                },
+                required: ["feature"],
+                additionalProperties: false,
+            },
+        },
+        {
             name: "list_demos",
             description: "List every demo the Live client can run, grouped by MCP feature. Connects the Live client (2026-07-28 by default) if it isn't connected.",
             inputSchema: { type: "object", properties: {}, additionalProperties: false },

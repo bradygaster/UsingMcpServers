@@ -1,5 +1,7 @@
 # Tasks extension (long-running tool calls)
 
+**Protocol revisions:** `2026-07-28`
+
 Covers issue #22. The tasks extension (`io.modelcontextprotocol/tasks`, package
 `ModelContextProtocol.Extensions.Tasks` 2.4.0) lets a server answer `tools/call` straight away with a
 task handle. The client then polls `tasks/get`, answers any input the task needs with

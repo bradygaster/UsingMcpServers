@@ -1,5 +1,7 @@
 # Dynamic tools (runtime tool changes and `toolsListChanged`)
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #13. A server can add or remove tools while clients are connected, then tell them the
 tool list changed. How the client is told depends on the protocol revision:
 

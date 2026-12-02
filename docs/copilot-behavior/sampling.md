@@ -1,5 +1,7 @@
 # Sampling (deprecated) and calling a model directly
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #20. Sampling lets a server ask the client's model to generate text. The `2026-07-28`
 specification deprecates it (SEP-2577), and MCP C# SDK 2.4.0 marks every sampling API `[Obsolete]`
 with diagnostic `MCP9005`. It still works during the deprecation window, so this feature shows both

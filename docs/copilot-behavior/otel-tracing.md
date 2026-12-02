@@ -1,5 +1,7 @@
 # OpenTelemetry trace propagation through `_meta`
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #37. MCP lets a client carry W3C trace context in a request's `_meta` under the keys
 `traceparent`, `tracestate` and `baggage`
 ([SEP-414](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/414)). This means one

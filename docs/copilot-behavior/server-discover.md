@@ -1,5 +1,7 @@
 # server/discover and protocol-version negotiation
 
+**Protocol revisions:** `2026-07-28`
+
 Covers issue #31: the `2026-07-28` revision replaces the `initialize` handshake with
 `server/discover`, carries the protocol version in every request, and rejects unknown versions
 with `-32022`.

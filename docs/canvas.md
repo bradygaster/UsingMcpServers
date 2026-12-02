@@ -115,6 +115,42 @@ Fields without a value are omitted. `WireTraceTests` covers the default-off 404,
 non-Development 404, refusal of foreign `Host` and forwarded requests, request, response and
 progress events for `echo` and `long_running_task`, redaction, and the ring buffer's bound.
 
+## Matrix
+
+The **Matrix** tab (#95) shows the [behavior matrix](behavior-matrix.md) as a grid: one row per MCP
+feature, one column per Copilot surface, and a status chip (**Supported**, **Partially supported**,
+**Not supported** or **Untested**) with the client version and capture date in each cell.
+
+![The Matrix tab with the MRTR row selected and its behavior record open](images/canvas-matrix-dark.png)
+
+- **Data:** `lib/matrix.mjs` reads `docs/behavior-matrix.md` (the surfaces table and the
+  `## Matrix` table) and every record in [`docs/copilot-behavior/`](copilot-behavior/) on each
+  request. Nothing is copied or cached, so after you edit a record or the matrix, select
+  **Refresh** (or reopen the row) to see the change. A cell's status is its first bold status word.
+  If any row, cell or record can't be parsed, or a record has no matrix row, the tab shows the error
+  with every problem listed, rather than dropping rows.
+- **Spec versions:** each record states the protocol revisions it applies to on the line after its
+  title, for example `` **Protocol revisions:** `2025-11-25`, `2026-07-28` ``. Use one or both of those
+  two revisions. A matrix row without a record (the registry row, #41) shows under every revision.
+- **Filters:** surface (one column or all), status (rows with that status in a visible column) and
+  spec version.
+- **Detail pane:** select a row to see each surface's full cell text, the issue, code, tests and
+  evidence links (to GitHub), and the record itself rendered from Markdown. Relative links in the
+  record resolve to GitHub; images show as links, because the panel only loads its own assets.
+  **Open in Live client** opens the feature's catalog group (disabled when the Live client has no
+  group for it), and **Open in Copilot lens** highlights its finding when the lens has one.
+- **API:** `GET /api/matrix` returns the parsed matrix; `GET /api/matrix/record?id=<record id>`
+  returns one record's Markdown. A parse error is a `500` with `error.problems`.
+- **Action:** `show_feature({ feature })` switches an open panel to the Matrix tab, selects the row
+  and opens its record. `feature` is a record id (`mrtr`), an issue number (`#33` or `33`) or a
+  unique part of the feature name. It returns the row's per-surface status, version and date.
+
+**Verified** in Copilot app 1.5.0 on 2026-12-02 (macOS), with the extension loaded from this
+repository's `.github/extensions/` folder: `open_canvas` with `{ "view": "matrix" }` opened the
+tab, and `show_feature({ "feature": "#33" })` selected the MRTR row and returned its support. The
+screenshot above is of that app-started panel, captured from its loopback URL in a browser (the
+app's own panel can't be captured from a session).
+
 ## Copilot lens
 
 The **Copilot lens** tab (#96) puts what Copilot's session reports next to what the server actually
@@ -414,9 +450,10 @@ Copilot app 1.5.0, 2026-12-02, macOS:
   metadata; declaration withdrawn". The app registered the session extension under two IDs
   (`session:mcp-showcase` and `session:<session-id>:mcp-showcase`). Without `extension.json` (eager
   start) the same code opened. Session scope isn't a supported way to load this canvas.
-- **Project scope: Untested.** The run above was from a chat outside the repository, so the
-  `.github/extensions/` discovery path wasn't exercised. To replay: follow the steps above, then
-  record the app version, whether the canvas is listed, and a screenshot.
+- **Project scope: works.** From a session in this repository (app 1.5.0, 2026-12-02), the
+  extension listed as `project:mcp-showcase`, dormant until `open_canvas` (with
+  `extensionId: "project:mcp-showcase"`, because a user-scope copy was also installed) started it.
+  See the [Matrix](#matrix) section.
 
 ## Tests
 
@@ -429,6 +466,10 @@ node --test .github/extensions/mcp-showcase/test/*.test.mjs
 They check that the server binds only to `127.0.0.1`, closing stops it and ends event streams, the
 API returns the expected state, `show_view` changes reach the panel stream, foreign `Host` headers,
 path traversal and non-`GET` methods are refused, and `extension.json` matches `lib/declaration.mjs`.
+The matrix tests (`test/matrix.test.mjs`) load the real matrix and check every `## Matrix` row is
+present with a status per surface, that a record without its revisions line, a cell without a
+status, or a record without a row fails the load, that edits show on the next load, and that the
+routes and `show_feature`'s focus reach the panel state.
 The lens tests replay events recorded from the Copilot app (`test/fixtures/`, with synthetic form
 data) through the normalizer, correlator, findings and poll folding, and the trace client is tested
 against a local SSE server (404, streaming and `Last-Event-ID` resume).

@@ -1,5 +1,7 @@
 # Logging (deprecated in `2026-07-28`)
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #15. MCP logging lets a server send `notifications/message` log lines to the client.
 `2026-07-28` deprecates it (SEP-2577) and changes how a client asks for it:
 

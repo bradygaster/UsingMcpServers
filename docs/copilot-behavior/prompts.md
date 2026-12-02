@@ -1,5 +1,7 @@
 # Prompts and prompt arguments
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #17. Demo code is in `src/McpShowcase.Server/Prompts/` and `src/McpShowcase.Server/Resources/`; tests are in `tests/McpShowcase.Tests/PromptsTests.cs`.
 
 ## What the server exposes (MCP C# SDK 2.4.0)

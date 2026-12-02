@@ -1,5 +1,7 @@
 # Events extension (SEP-3415): SDK support and Copilot behavior
 
+**Protocol revisions:** `2026-07-28`
+
 Research date: **2026-12-01**. Issue: [#25](https://github.com/bradygaster/UsingMcpServers/issues/25).
 
 ## Summary

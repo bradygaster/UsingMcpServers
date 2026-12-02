@@ -1,5 +1,7 @@
 # Authorization: OAuth-protected HTTP server
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #26. MCP's [authorization spec](https://modelcontextprotocol.io/specification/draft/basic/authorization)
 makes an HTTP MCP server an OAuth 2.1 *resource server*. When a request has no valid access token,
 the server answers `401` with a `WWW-Authenticate` header pointing at its Protected Resource

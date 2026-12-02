@@ -1,5 +1,7 @@
 # Filters, per-user identity and tool visibility
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #39. The MCP C# SDK has a request-filter pipeline (`WithRequestFilters`) that wraps
 each MCP method the way ASP.NET Core middleware wraps an HTTP request. The `Filters` feature
 (`Features:Filters`, `src/McpShowcase.Server/Filters/`) uses it for three cross-cutting concerns,

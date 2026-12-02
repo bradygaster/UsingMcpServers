@@ -78,9 +78,11 @@ async function readJson(req) {
     throw Object.assign(new Error("Body must be a JSON object"), { status: 400 });
 }
 
-export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, client, publicDir = PUBLIC_DIR }) {
+// `routes` maps extra GET pathnames to async (url) => { status, body } handlers
+// that answer JSON (the Matrix view's routes come from lib/matrix.mjs).
+export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, client, routes = {}, publicDir = PUBLIC_DIR }) {
     const root = resolve(publicDir) + sep;
-    const state = { instanceId, serverUrl, serverName, view };
+    const state = { instanceId, serverUrl, serverName, view, matrixFocus: null };
     const streams = new Set();
     let port = 0;
     let sandbox = null;
@@ -105,6 +107,11 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
 
         if (req.method === "POST" && pathname.startsWith("/api/client/")) return handleClientOp(req, res, pathname.slice(12));
         if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
+
+        if (Object.hasOwn(routes, pathname)) {
+            const { status, body } = await routes[pathname](new URL(req.url, `http://${req.headers.host}`));
+            return send(res, status, JSON.stringify(body), CONTENT_TYPES[".json"]);
+        }
 
         if (pathname === "/api/client") {
             if (!client) return send(res, 404, "Not found");
@@ -236,6 +243,13 @@ export async function startShowcaseServer({ instanceId, serverUrl, serverName, v
             state.view = next;
             broadcast("state", snapshot());
             return next;
+        },
+        /** Switches to the Matrix view and asks open panels to select `feature` (a row id). */
+        focusFeature(feature) {
+            state.view = "matrix";
+            state.matrixFocus = { feature, seq: (state.matrixFocus?.seq ?? 0) + 1 };
+            broadcast("state", snapshot());
+            return feature;
         },
         close() {
             clearTimeout(lensTimer);

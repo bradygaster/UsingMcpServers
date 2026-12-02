@@ -1,5 +1,7 @@
 # Roots (deprecated) and the directory-parameter migration
 
+**Protocol revisions:** `2025-11-25`, `2026-07-28`
+
 Covers issue #21. Roots let a client tell a server which directories it is working in. The
 `2026-07-28` specification deprecates roots (SEP-2577) and removes
 `notifications/roots/list_changed`. It recommends passing directories through tool parameters,
