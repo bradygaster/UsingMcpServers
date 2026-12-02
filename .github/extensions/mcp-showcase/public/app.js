@@ -1,11 +1,20 @@
 // Canvas shell: tabs driven by /api/state, kept in sync over /api/events.
 
+import { renderLens } from "./lens.js";
+
 const tabs = document.getElementById("tabs");
 const panels = document.getElementById("panels");
 const dot = document.getElementById("conn-dot");
 const serverUrl = document.getElementById("server-url");
 
 let views = [];
+let pendingLens = null;
+
+function showLens(lens) {
+  const panel = document.getElementById("panel-lens");
+  if (!panel) return (pendingLens = lens);
+  renderLens(panel, lens);
+}
 
 function select(id) {
   for (const button of tabs.querySelectorAll("button")) {
@@ -50,6 +59,7 @@ function render(state) {
     }
   }
   select(state.view);
+  if (pendingLens) showLens(pendingLens), (pendingLens = null);
 }
 
 tabs.addEventListener("keydown", (event) => {
@@ -64,5 +74,6 @@ tabs.addEventListener("keydown", (event) => {
 
 const events = new EventSource("api/events");
 events.addEventListener("state", (event) => render(JSON.parse(event.data)));
+events.addEventListener("lens", (event) => showLens(JSON.parse(event.data)));
 events.addEventListener("open", () => dot.classList.add("live"));
 events.addEventListener("error", () => dot.classList.remove("live"));

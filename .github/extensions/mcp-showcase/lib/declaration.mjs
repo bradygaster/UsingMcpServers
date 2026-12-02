@@ -2,6 +2,7 @@
 // (test/declaration.test.mjs keeps the two in sync).
 
 export const DEFAULT_SERVER_URL = "http://localhost:5200/";
+export const DEFAULT_SERVER_NAME = "showcase-http";
 
 export const VIEWS = [
     { id: "matrix", label: "Matrix", issue: 95, summary: "Every MCP feature, the C# SDK API that implements it, and what each Copilot surface does with it." },
@@ -26,6 +27,11 @@ export const CANVAS = {
                 description: "Showcase MCP server endpoint.",
                 default: DEFAULT_SERVER_URL,
             },
+            serverName: {
+                type: "string",
+                description: "Name of the showcase server in Copilot's MCP config; the Copilot lens filters to it.",
+                default: DEFAULT_SERVER_NAME,
+            },
             view: {
                 type: "string",
                 description: "View to show first.",
@@ -48,7 +54,7 @@ export const CANVAS = {
     ],
 };
 
-/** Validates canvas open input; returns normalized { serverUrl, view }. */
+/** Validates canvas open input; returns normalized { serverUrl, serverName, view }. */
 export function parseOpenInput(input) {
     const value = input && typeof input === "object" && !Array.isArray(input) ? input : {};
     const serverUrl = value.serverUrl ?? DEFAULT_SERVER_URL;
@@ -61,9 +67,13 @@ export function parseOpenInput(input) {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
         throw new Error(`serverUrl must use http or https: ${serverUrl}`);
     }
+    const serverName = value.serverName ?? DEFAULT_SERVER_NAME;
+    if (typeof serverName !== "string" || !serverName.trim()) {
+        throw new Error("serverName must be a non-empty string");
+    }
     const view = value.view ?? VIEW_IDS[0];
     if (!VIEW_IDS.includes(view)) {
         throw new Error(`Unknown view '${view}'. Expected one of: ${VIEW_IDS.join(", ")}`);
     }
-    return { serverUrl: parsed.href, view };
+    return { serverUrl: parsed.href, serverName: serverName.trim(), view };
 }

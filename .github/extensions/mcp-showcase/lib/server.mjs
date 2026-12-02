@@ -28,9 +28,9 @@ const SECURITY_HEADERS = {
     "Cache-Control": "no-store",
 };
 
-export async function startShowcaseServer({ instanceId, serverUrl, view, publicDir = PUBLIC_DIR }) {
+export async function startShowcaseServer({ instanceId, serverUrl, serverName, view, lens, publicDir = PUBLIC_DIR }) {
     const root = resolve(publicDir) + sep;
-    const state = { instanceId, serverUrl, view };
+    const state = { instanceId, serverUrl, serverName, view };
     const streams = new Set();
     let port = 0;
 
@@ -56,6 +56,11 @@ export async function startShowcaseServer({ instanceId, serverUrl, view, publicD
             return send(res, 200, JSON.stringify(snapshot()), CONTENT_TYPES[".json"]);
         }
 
+        if (pathname === "/api/lens") {
+            if (!lens) return send(res, 404, "Not found");
+            return send(res, 200, JSON.stringify(lens.view()), CONTENT_TYPES[".json"]);
+        }
+
         if (pathname === "/api/events") {
             res.writeHead(200, {
                 ...SECURITY_HEADERS,
@@ -63,6 +68,7 @@ export async function startShowcaseServer({ instanceId, serverUrl, view, publicD
                 Connection: "keep-alive",
             });
             res.write(`event: state\ndata: ${JSON.stringify(snapshot())}\n\n`);
+            if (lens) res.write(`event: lens\ndata: ${JSON.stringify(lens.view())}\n\n`);
             streams.add(res);
             req.on("close", () => streams.delete(res));
             return;
@@ -106,11 +112,22 @@ export async function startShowcaseServer({ instanceId, serverUrl, view, publicD
         for (const res of streams) res.write(frame);
     }
 
+    // Coalesces bursts (a progress run emits many events) into one frame.
+    let lensTimer = null;
+    function publishLens() {
+        if (!lens || lensTimer) return;
+        lensTimer = setTimeout(() => {
+            lensTimer = null;
+            broadcast("lens", lens.view());
+        }, 100);
+    }
+
     return {
         url: `http://${LOOPBACK}:${port}/`,
         address: server.address(),
         state,
         broadcast,
+        publishLens,
         setView(next) {
             if (!VIEW_IDS.includes(next)) {
                 throw new Error(`Unknown view '${next}'. Expected one of: ${VIEW_IDS.join(", ")}`);
@@ -120,6 +137,7 @@ export async function startShowcaseServer({ instanceId, serverUrl, view, publicD
             return next;
         },
         close() {
+            clearTimeout(lensTimer);
             for (const res of streams) res.end();
             streams.clear();
             return new Promise((ok) => {

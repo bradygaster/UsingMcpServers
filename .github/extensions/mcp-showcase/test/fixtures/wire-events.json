@@ -1,0 +1,420 @@
+[
+ {
+  "seq": 47,
+  "timestamp": "2026-12-02T01:10:18.446464+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "19",
+  "method": "tools/list",
+  "progressToken": "18",
+  "payload": {
+   "method": "tools/list",
+   "params": {
+    "_meta": {
+     "progressToken": 18
+    }
+   }
+  }
+ },
+ {
+  "seq": 48,
+  "timestamp": "2026-12-02T01:10:18.446835+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "19",
+  "method": "tools/list",
+  "payload": {}
+ },
+ {
+  "seq": 49,
+  "timestamp": "2026-12-02T01:10:18.451851+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "20",
+  "method": "tools/call",
+  "progressToken": "19",
+  "payload": {
+   "method": "tools/call",
+   "params": {
+    "name": "long_running_task",
+    "_meta": {
+     "com.github.copilot/toolCallId": "toolu_01PB6F4JLuHo3DioooXBJ1h9",
+     "progressToken": 19
+    }
+   }
+  }
+ },
+ {
+  "seq": 50,
+  "timestamp": "2026-12-02T01:10:18.452035+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "21",
+  "method": "tools/call",
+  "progressToken": "20",
+  "payload": {
+   "method": "tools/call",
+   "params": {
+    "name": "set_beta_tools",
+    "_meta": {
+     "com.github.copilot/toolCallId": "toolu_01Gv81NDu67DEMN2aK1VazvW",
+     "progressToken": 20
+    }
+   }
+  }
+ },
+ {
+  "seq": 51,
+  "timestamp": "2026-12-02T01:10:18.452127+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "22",
+  "method": "tools/call",
+  "progressToken": "21",
+  "payload": {
+   "method": "tools/call",
+   "params": {
+    "name": "echo",
+    "_meta": {
+     "com.github.copilot/toolCallId": "toolu_01PgRtgUTLQvFbqPMdS7iY1H",
+     "progressToken": 21
+    }
+   }
+  }
+ },
+ {
+  "seq": 52,
+  "timestamp": "2026-12-02T01:10:18.461657+00:00",
+  "direction": "out",
+  "kind": "notification",
+  "method": "notifications/tools/list_changed",
+  "payload": {
+   "method": "notifications/tools/list_changed",
+   "params": {}
+  }
+ },
+ {
+  "seq": 53,
+  "timestamp": "2026-12-02T01:10:18.461671+00:00",
+  "direction": "out",
+  "kind": "notification",
+  "method": "notifications/tools/list_changed",
+  "payload": {
+   "method": "notifications/tools/list_changed",
+   "params": {}
+  }
+ },
+ {
+  "seq": 54,
+  "timestamp": "2026-12-02T01:10:18.465117+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "22",
+  "method": "tools/call",
+  "payload": {}
+ },
+ {
+  "seq": 55,
+  "timestamp": "2026-12-02T01:10:18.465128+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "21",
+  "method": "tools/call",
+  "payload": {}
+ },
+ {
+  "seq": 56,
+  "timestamp": "2026-12-02T01:10:18.465927+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "24",
+  "method": "tools/list",
+  "progressToken": "23",
+  "payload": {
+   "method": "tools/list",
+   "params": {
+    "_meta": {
+     "progressToken": 23
+    }
+   }
+  }
+ },
+ {
+  "seq": 57,
+  "timestamp": "2026-12-02T01:10:18.465932+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "23",
+  "method": "tools/list",
+  "progressToken": "22",
+  "payload": {
+   "method": "tools/list",
+   "params": {
+    "_meta": {
+     "progressToken": 22
+    }
+   }
+  }
+ },
+ {
+  "seq": 58,
+  "timestamp": "2026-12-02T01:10:18.466273+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "24",
+  "method": "tools/list",
+  "payload": {}
+ },
+ {
+  "seq": 59,
+  "timestamp": "2026-12-02T01:10:18.466276+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "23",
+  "method": "tools/list",
+  "payload": {}
+ },
+ {
+  "seq": 60,
+  "timestamp": "2026-12-02T01:10:18.475362+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "25",
+  "method": "skills/list",
+  "progressToken": "24",
+  "payload": {
+   "method": "skills/list",
+   "params": {
+    "_meta": {
+     "progressToken": 24
+    }
+   }
+  }
+ },
+ {
+  "seq": 61,
+  "timestamp": "2026-12-02T01:10:18.475463+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "25",
+  "method": "skills/list",
+  "payload": {}
+ },
+ {
+  "seq": 62,
+  "timestamp": "2026-12-02T01:10:18.96272+00:00",
+  "direction": "out",
+  "kind": "notification",
+  "method": "notifications/progress",
+  "progressToken": "19",
+  "payload": {
+   "method": "notifications/progress",
+   "params": {
+    "message": "Step 1 of 3"
+   }
+  }
+ },
+ {
+  "seq": 63,
+  "timestamp": "2026-12-02T01:10:19.464563+00:00",
+  "direction": "out",
+  "kind": "notification",
+  "method": "notifications/progress",
+  "progressToken": "19",
+  "payload": {
+   "method": "notifications/progress",
+   "params": {
+    "message": "Step 2 of 3"
+   }
+  }
+ },
+ {
+  "seq": 64,
+  "timestamp": "2026-12-02T01:10:19.608911+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "26",
+  "method": "skills/list",
+  "progressToken": "25",
+  "payload": {
+   "method": "skills/list",
+   "params": {
+    "_meta": {
+     "progressToken": 25
+    }
+   }
+  }
+ },
+ {
+  "seq": 65,
+  "timestamp": "2026-12-02T01:10:19.609015+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "26",
+  "method": "skills/list",
+  "payload": {}
+ },
+ {
+  "seq": 66,
+  "timestamp": "2026-12-02T01:10:19.965666+00:00",
+  "direction": "out",
+  "kind": "notification",
+  "method": "notifications/progress",
+  "progressToken": "19",
+  "payload": {
+   "method": "notifications/progress",
+   "params": {
+    "message": "Step 3 of 3"
+   }
+  }
+ },
+ {
+  "seq": 67,
+  "timestamp": "2026-12-02T01:10:19.968181+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "20",
+  "method": "tools/call",
+  "payload": {}
+ },
+ {
+  "seq": 68,
+  "timestamp": "2026-12-02T01:10:19.969082+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "27",
+  "method": "tools/list",
+  "progressToken": "26",
+  "payload": {
+   "method": "tools/list",
+   "params": {
+    "_meta": {
+     "progressToken": 26
+    }
+   }
+  }
+ },
+ {
+  "seq": 69,
+  "timestamp": "2026-12-02T01:10:19.969545+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "27",
+  "method": "tools/list",
+  "payload": {}
+ },
+ {
+  "seq": 70,
+  "timestamp": "2026-12-02T01:10:20.050663+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "28",
+  "method": "tools/list",
+  "progressToken": "27",
+  "payload": {
+   "method": "tools/list",
+   "params": {
+    "_meta": {
+     "progressToken": 27
+    }
+   }
+  }
+ },
+ {
+  "seq": 71,
+  "timestamp": "2026-12-02T01:10:20.051011+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "28",
+  "method": "tools/list",
+  "payload": {}
+ },
+ {
+  "seq": 72,
+  "timestamp": "2026-12-02T01:10:20.55341+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "29",
+  "method": "skills/list",
+  "progressToken": "28",
+  "payload": {
+   "method": "skills/list",
+   "params": {
+    "_meta": {
+     "progressToken": 28
+    }
+   }
+  }
+ },
+ {
+  "seq": 73,
+  "timestamp": "2026-12-02T01:10:20.553515+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "29",
+  "method": "skills/list",
+  "payload": {}
+ },
+ {
+  "seq": 74,
+  "timestamp": "2026-12-02T01:10:21.756384+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "30",
+  "method": "skills/list",
+  "progressToken": "29",
+  "payload": {
+   "method": "skills/list",
+   "params": {
+    "_meta": {
+     "progressToken": 29
+    }
+   }
+  }
+ },
+ {
+  "seq": 75,
+  "timestamp": "2026-12-02T01:10:21.756477+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "30",
+  "method": "skills/list",
+  "payload": {}
+ },
+ {
+  "seq": 76,
+  "timestamp": "2026-12-02T01:10:22.041093+00:00",
+  "direction": "in",
+  "kind": "request",
+  "id": "31",
+  "method": "tools/call",
+  "progressToken": "30",
+  "payload": {
+   "method": "tools/call",
+   "params": {
+    "name": "register_attendee",
+    "_meta": {
+     "com.github.copilot/toolCallId": "toolu_01YVNdHSETXdA7EAFgM9SZHt",
+     "progressToken": 30
+    }
+   }
+  }
+ },
+ {
+  "seq": 77,
+  "timestamp": "2026-12-02T01:10:22.048524+00:00",
+  "direction": "out",
+  "kind": "response",
+  "id": "31",
+  "method": "tools/call",
+  "payload": {
+   "result": {
+    "inputRequests": {
+     "registration": {
+      "method": "elicitation/create"
+     }
+    }
+   }
+  }
+ }
+]
