@@ -20,6 +20,8 @@ public sealed class MrtrTools
     public const string ConfirmKey = "confirm";
     public const string NameKey = "name";
 
+    private static readonly string[] SeatingOptions = ["indoor", "outdoor", "bar"];
+
     [McpServerTool(Name = "book_table")]
     [Description("Books a restaurant table. Asks the user for a seating choice and a confirmation in a single round of input.")]
     public static string BookTable(
@@ -46,14 +48,15 @@ public sealed class MrtrTools
         }
 
         // Answers from an earlier round live in requestState; only ask for what's still missing.
-        var chosenSeating = seating?[SeatingKey].GetString() ?? state.Values.GetValueOrDefault(SeatingKey);
-        var confirmed = confirm?[ConfirmKey].GetBoolean().ToString() ?? state.Values.GetValueOrDefault(ConfirmKey);
+        // Form validation is the client's job too, but the server can't trust it: check every answer against its schema.
+        var chosenSeating = (seating is null ? null : ReadEnum(seating, SeatingKey, SeatingOptions)) ?? state.Values.GetValueOrDefault(SeatingKey);
+        var confirmed = (confirm is null ? null : ReadBoolean(confirm, ConfirmKey).ToString()) ?? state.Values.GetValueOrDefault(ConfirmKey);
 
         var missing = new Dictionary<string, InputRequest>();
         if (chosenSeating is null)
         {
             missing[SeatingKey] = Form($"Where would you like to sit at {restaurant}?", SeatingKey,
-                new UntitledSingleSelectEnumSchema { Title = "Seating", Enum = ["indoor", "outdoor", "bar"] });
+                new UntitledSingleSelectEnumSchema { Title = "Seating", Enum = [.. SeatingOptions] });
         }
 
         if (confirmed is null)
@@ -116,7 +119,7 @@ public sealed class MrtrTools
             }
 
             // Round 2: the confirmation depends on round 1's answer, so it can't be asked up front.
-            var name = named[NameKey].GetString()!;
+            var name = ReadString(named, NameKey, minLength: 3, maxLength: 40);
             throw new InputRequiredException(
                 new Dictionary<string, InputRequest>
                 {
@@ -141,7 +144,7 @@ public sealed class MrtrTools
                 protector.Protect(binding, state));
         }
 
-        return confirm[ConfirmKey].GetBoolean()
+        return ReadBoolean(confirm, ConfirmKey)
             ? $"Created workspace '{workspace}' in {region}."
             : $"Workspace '{workspace}' was not created.";
     }
@@ -189,6 +192,35 @@ public sealed class MrtrTools
 
         content = result.Content;
         return null;
+    }
+
+    private static string ReadEnum(IDictionary<string, JsonElement> content, string key, string[] allowed)
+    {
+        var value = content[key];
+        if (value.ValueKind != JsonValueKind.String || !allowed.Contains(value.GetString()))
+        {
+            throw new McpException($"'{key}' must be one of: {string.Join(", ", allowed)}. Nothing was done.");
+        }
+
+        return value.GetString()!;
+    }
+
+    private static bool ReadBoolean(IDictionary<string, JsonElement> content, string key) => content[key].ValueKind switch
+    {
+        JsonValueKind.True => true,
+        JsonValueKind.False => false,
+        _ => throw new McpException($"'{key}' must be true or false. Nothing was done."),
+    };
+
+    private static string ReadString(IDictionary<string, JsonElement> content, string key, int minLength, int maxLength)
+    {
+        var value = content[key];
+        if (value.ValueKind != JsonValueKind.String || value.GetString()!.Length is var length && (length < minLength || length > maxLength))
+        {
+            throw new McpException($"'{key}' must be text of {minLength} to {maxLength} characters. Nothing was done.");
+        }
+
+        return value.GetString()!;
     }
 
     private static InputRequest Form(string message, string property, PrimitiveSchemaDefinition schema) =>

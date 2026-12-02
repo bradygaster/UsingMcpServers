@@ -53,6 +53,55 @@ public sealed class MrtrTests
     }
 
     [Fact]
+    public async Task BookTable_SeatingOutsideTheEnum_IsAToolErrorAndBooksNothing()
+    {
+        await using var server = await ShowcaseServer.StartAsync();
+        var first = await RawToolCall.CallAsync(server, "book_table", Args(), ElicitingClient);
+
+        var final = await RawToolCall.CallAsync(server, "book_table", Args(), ElicitingClient, (string)first["result"]!["requestState"]!, new JsonObject
+        {
+            [MrtrTools.SeatingKey] = Accept(MrtrTools.SeatingKey, "rooftop"),
+            [MrtrTools.ConfirmKey] = Accept(MrtrTools.ConfirmKey, true),
+        });
+
+        Assert.True((bool?)final["result"]!["isError"]);
+        Assert.Contains("indoor, outdoor, bar", Text(final));
+        Assert.DoesNotContain("Booked", Text(final));
+    }
+
+    [Fact]
+    public async Task BookTable_NonBooleanConfirm_IsAToolError()
+    {
+        await using var server = await ShowcaseServer.StartAsync();
+        var first = await RawToolCall.CallAsync(server, "book_table", Args(), ElicitingClient);
+
+        var final = await RawToolCall.CallAsync(server, "book_table", Args(), ElicitingClient, (string)first["result"]!["requestState"]!, new JsonObject
+        {
+            [MrtrTools.SeatingKey] = Accept(MrtrTools.SeatingKey, "bar"),
+            [MrtrTools.ConfirmKey] = Accept(MrtrTools.ConfirmKey, "yes"),
+        });
+
+        Assert.True((bool?)final["result"]!["isError"]);
+        Assert.Contains("true or false", Text(final));
+        Assert.DoesNotContain("Booked", Text(final));
+    }
+
+    [Fact]
+    public async Task CreateWorkspace_NameTooShort_IsAToolErrorAndCreatesNothing()
+    {
+        await using var server = await ShowcaseServer.StartAsync();
+        var args = new JsonObject { ["region"] = "westus" };
+        var round1 = await RawToolCall.CallAsync(server, "create_workspace", args, ElicitingClient);
+
+        var rejected = await RawToolCall.CallAsync(server, "create_workspace", args, ElicitingClient, (string)round1["result"]!["requestState"]!,
+            new JsonObject { [MrtrTools.NameKey] = Accept(MrtrTools.NameKey, "ab") });
+
+        Assert.True((bool?)rejected["result"]!["isError"]);
+        Assert.Null(rejected["result"]!["inputRequests"]);
+        Assert.Contains("3 to 40", Text(rejected));
+    }
+
+    [Fact]
     public async Task CreateWorkspace_TakesTwoSequentialRounds_WithTheSdkClientRetryingAutomatically()
     {
         await using var server = await ShowcaseServer.StartAsync();
