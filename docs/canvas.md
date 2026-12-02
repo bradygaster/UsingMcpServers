@@ -252,6 +252,139 @@ Copilot app 1.5.0, 2026-12-02, macOS, showcase server 0.1.0 on `http://localhost
   the panel UI, and `skill://` resources. Copilot's own handling of each feature is recorded in the
   lens and the behavior records, not here.
 
+## Apps
+
+The **Apps** tab (#98) makes the canvas an [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)
+host (spec `2026-01-26`). It lists the server's `ui://` views, runs the tool that owns one, and
+renders the view in a sandboxed iframe that talks to the canvas over the MCP Apps `postMessage`
+bridge. The showcase server has one view, `ui://showcase/color-picker.html` for `pick_color`.
+
+![The color picker rendered in the Apps tab after Apply called apply_color](images/canvas-apps-color-picker.png)
+
+Connect on the **Live client** tab first; the Apps tab uses the same MCP client. That client
+advertises `io.modelcontextprotocol/ui` with `text/html;profile=mcp-app` in its `extensions`
+capability, so the server returns the "Showing the color picker…" text instead of its fallback.
+
+### How a view is rendered
+
+```mermaid
+flowchart LR
+  P["Canvas page<br>127.0.0.1:A"] -- "iframe src<br>sandbox: allow-scripts allow-same-origin" --> X["Sandbox proxy<br>127.0.0.1:B/proxy.html<br>CSP from ui.csp"]
+  X -- "srcdoc iframe<br>sandbox: allow-scripts" --> V["View HTML<br>opaque origin"]
+  V <-- "JSON-RPC postMessage" --> X
+  X <-- "JSON-RPC postMessage" --> P
+  P -- "tools/call, resources/read" --> S["Showcase MCP server"]
+```
+
+1. **Read.** `resources/read` of the `ui://` URI (`lib/live-client.mjs` `readApp`). The content must
+   be `text/html;profile=mcp-app`; content-level `_meta.ui` overrides the listing's.
+2. **Sandbox proxy.** Each canvas instance starts a second loopback listener on its own port
+   (`lib/apps-sandbox.mjs`), so the proxy never shares an origin with the canvas, as the spec
+   requires for web hosts. It serves only `proxy.html` and `proxy.js`, checks `Host`, and accepts
+   only `GET`. The canvas CSP allows framing only that origin (`frame-src`), and the proxy page
+   allows being framed only by the canvas origin (`frame-ancestors`).
+3. **CSP.** The view's `_meta.ui.csp` is validated (only `connectDomains`, `resourceDomains`,
+   `frameDomains` and `baseUriDomains`; each entry an `http(s)`/`ws(s)` origin with an optional
+   `*.` label, at most 32) and turned into the proxy page's response header. With no `ui.csp` it's
+   the spec's default: `default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'
+   'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'none'`, plus
+   `frame-src 'none'`, `object-src 'none'`, `base-uri 'self'` and `form-action 'none'`. Declared
+   domains only extend the matching directives. Anything else is rejected with an error rather than
+   loosened.
+4. **View.** On `ui/notifications/sandbox-proxy-ready` the canvas sends
+   `sandbox-resource-ready` with the HTML; the proxy puts it in a `srcdoc` iframe, which inherits
+   the proxy page's CSP. A `csp` field in that message can't change the policy.
+5. **Bridge.** The canvas answers `ui/initialize`, waits for `ui/notifications/initialized`, then
+   sends `tool-input` once and `tool-result` (or `tool-cancelled` if the call fails). It applies
+   `size-changed` heights (up to 800px) and sends `ui/resource-teardown` before removing a view
+   (closing it, opening another, or disconnecting), waiting up to 2 seconds for the reply.
+
+The tab shows each view's tools (app-only ones marked), an arguments editor prefilled from the
+tool's schema, **Run and render**, **Render without a tool call**, and re-rendering an earlier run.
+The **Isolation** box lists both origins, both `sandbox` attributes, the CSP and the count of
+ignored messages; **Bridge messages** logs every message in both directions. Calls a view makes show
+up in the Live client's runs with `from: app`.
+
+### Bridge support
+
+| Method | Direction | Canvas behavior |
+|---|---|---|
+| `ui/initialize` | view → host | Returns `hostInfo`, `hostCapabilities` (`serverTools`, `serverResources`, `logging`, `sandbox.csp`, no permissions) and `hostContext` (theme, `inline` display mode, container width and max height, locale, time zone, `platform: "web"`, `toolInfo`) |
+| `tools/call` | view → host | Forwarded to the server only if the tool's `_meta.ui.visibility` includes `app` (default `["model","app"]`); otherwise refused. App-only tools such as `apply_color` can't be run from the host side |
+| `resources/read` | view → host | Forwarded |
+| `ping`, `ui/request-display-mode` | view → host | Answered; the display mode is always `inline` |
+| `ui/notifications/size-changed` | view → host | Sets the frame height |
+| `ui/open-link`, `ui/message`, `ui/update-model-context` | view → host | Refused with `-32601` and a reason: the canvas has no browser, chat or model context to hand them to |
+| `ui/notifications/tool-input`, `tool-result`, `tool-cancelled` | host → view | Sent as above |
+| `ui/resource-teardown` | host → view | Sent before removal |
+| `tool-input-partial`, `host-context-changed` | host → view | Not sent |
+
+The host accepts a message only if it comes from the proxy iframe it created
+(`event.source`) on the sandbox origin (`event.origin`); the proxy accepts host messages only from
+the canvas origin and relays the view's messages only to it.
+
+### Isolation checks
+
+Run in Microsoft Edge (Playwright, Chromium) against the color picker, from inside each frame:
+
+| Check | Proxy frame | View frame |
+|---|---|---|
+| `origin` | `http://127.0.0.1:<sandbox port>` | `null` (opaque) |
+| Read `parent.document` / `top.document` | Blocked | Blocked |
+| `localStorage`, `document.cookie` | Available (sandbox origin only) | Blocked |
+| `fetch` to the MCP server | — | Blocked by `connect-src 'none'` |
+| Load an external image | — | Blocked by `img-src 'self' data:` |
+| Nested iframe to an external site | — | Blocked by `frame-src 'none'` |
+| `top.location = …` | — | Blocked (no `allow-top-navigation`) |
+
+A forged `tools/call` posted to the canvas window from outside the proxy frame was ignored and
+counted. The browser's console reported each CSP and sandbox violation. The tests check the policy itself:
+the default CSP, that declared domains extend only their directives, that injection attempts
+(`"https://a.com; script-src *"`, `'unsafe-eval'`, `*`, unknown keys, too many entries) are
+rejected, and that the sandbox origin is separate and answers only its own `Host`.
+
+### Interoperability limits
+
+- **No same-origin for views.** The spec lets a view run with `allow-same-origin` on its sandbox
+  origin; this host gives it an opaque origin instead, which is stricter. Views that need
+  `localStorage`, `sessionStorage`, IndexedDB or cookies won't work.
+- **No permissions.** `_meta.ui.permissions` (camera, microphone, geolocation, clipboard) is never
+  granted, and `hostCapabilities.sandbox.permissions` is empty. The `sandbox` override field is
+  ignored.
+- **Inline only.** `fullscreen` and `pip` display modes aren't offered.
+- **CSP is fixed at load.** It comes from the resource read when the view opens; reopen the view to
+  pick up a changed `ui.csp`.
+- **No chat or model context.** `ui/message`, `ui/update-model-context` and `ui/open-link` are
+  refused, so views that rely on them degrade.
+- **No live host context.** The theme is sent once in `ui/initialize`; there's no
+  `host-context-changed` when the system theme changes, and no partial tool input.
+- **Sizing is the view's job.** The frame follows the heights the view reports. A view that
+  measures itself before it's laid out (for example while its tab is hidden) can report a wrong
+  height; the color picker measures once, after `initialized`.
+- **One view at a time.** Opening another view tears down the current one.
+
+### What was verified
+
+2026-12-02, macOS, showcase server 0.1.0 on `http://localhost:5200/` (MCP C# SDK 2.4.0), canvas client
+`@modelcontextprotocol/client` 2.4.0, MCP Apps spec `2026-01-26`, in Microsoft Edge driven by
+Playwright on the canvas's loopback server:
+
+- `pick_color` with `{"initial":"#3366ff"}` rendered the picker with the swatch preselected and the
+  tool result shown. The server logged
+  `client MCP Apps support: True (mimeTypes: text/html;profile=mcp-app)` on both protocol eras.
+- Clicking a swatch and **Apply** sent `tools/call apply_color` from the view; the server logged
+  `apply_color called with #8844cc` and the view showed "Applied #8844cc." (screenshot above).
+- **Close view** sent `ui/resource-teardown`, the view replied, and the frame was removed.
+- The isolation checks in the table above.
+- **Copilot app: Untested.** The canvas wasn't loaded in the Copilot app for this tab. To replay:
+  load the canvas (see below), start the showcase server, connect on **Live client**, open
+  **Apps**, run `pick_color`, click a swatch and **Apply**, and record the app version, whether the
+  view renders, and whether the server logs `apply_color called with`. The app's own webview may
+  restrict nested frames differently from Edge.
+
+For how Copilot surfaces themselves handle this view, see
+[MCP Apps behavior](copilot-behavior/apps.md).
+
 ## Load it in the Copilot app
 
 The app discovers extensions in a project's `.github/extensions/` folder and in your user extensions
@@ -301,7 +434,9 @@ data) through the normalizer, correlator, findings and poll folding, and the tra
 against a local SSE server (404, streaming and `Last-Event-ID` resume).
 The live client tests (`test/live-client.test.mjs`) drive a running showcase server: both eras,
 elicitation, sampling, task approval, concurrent attribution, cancellation, `subscriptions/listen`,
-roots and the `list_demos`/`run_demo` actions. They're skipped when `http://localhost:5200/` isn't
+roots, the `list_demos`/`run_demo` actions, and the MCP Apps capability, `readApp` and tool
+visibility checks. The Apps sandbox tests (`test/apps-sandbox.test.mjs`) check the separate origin,
+the default CSP and `ui.csp` validation without a server. The live tests are skipped when `http://localhost:5200/` isn't
 reachable, unless `MCP_SHOWCASE_REQUIRE_SERVER=1`. Raise the server's rate limit
 (`Filters__RateLimit__PermitsPerMinute`) when running the whole suite repeatedly.
 

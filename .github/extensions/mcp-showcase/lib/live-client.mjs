@@ -12,11 +12,14 @@ export const LOG_LEVELS = ["debug", "info", "notice", "warning", "error", "criti
 const LOG_LEVEL_META = "io.modelcontextprotocol/logLevel";
 const FEED_LIMIT = 300;
 const RUN_LIMIT = 50;
+export const APP_MIME_TYPE = "text/html;profile=mcp-app";
 const CLIENT_INFO = { name: "mcp-showcase-canvas", title: "MCP Showcase canvas (Live client)", version: "1.0.0" };
 const CAPABILITIES = {
     elicitation: { form: {}, url: {} },
     sampling: {},
     roots: { listChanged: true },
+    // MCP Apps (spec 2026-01-26): the Apps tab renders text/html;profile=mcp-app views.
+    extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [APP_MIME_TYPE] } },
 };
 const NOTIFICATIONS = [
     "notifications/message",
@@ -503,6 +506,66 @@ export function createLiveClient({ serverUrl, onChange = () => {} }) {
         return result.completion;
     }
 
+    function catalogTool(name) {
+        return state.catalog?.groups.flatMap((g) => g.tools).find((t) => t.name === name) ?? null;
+    }
+
+    /** Reads a ui:// resource for the Apps tab and checks it's an MCP App view. */
+    async function readApp(uri) {
+        const c = requireClient();
+        if (typeof uri !== "string" || !uri.startsWith("ui://")) throw new LiveClientError("invalid_input", "uri must be a ui:// resource.");
+        const result = await c.readResource({ uri });
+        const content = result.contents?.find((x) => x.uri === uri) ?? result.contents?.[0];
+        if (!content || content.mimeType !== APP_MIME_TYPE) {
+            throw new LiveClientError("invalid_input", `${uri} isn't an MCP App view (mimeType ${JSON.stringify(content?.mimeType ?? null)}, expected ${APP_MIME_TYPE}).`);
+        }
+        const html = typeof content.text === "string" ? content.text : Buffer.from(content.blob ?? "", "base64").toString("utf8");
+        const listed = state.catalog?.resources.find((r) => r.uri === uri);
+        // Content-level _meta.ui wins over the listing's, per the spec.
+        const ui = { ...(listed?._meta?.ui ?? {}), ...(content._meta?.ui ?? {}) };
+        feed("app", "resources/read", { uri, mimeType: content.mimeType, bytes: html.length, ui });
+        return { uri, mimeType: content.mimeType, html, ui };
+    }
+
+    /**
+     * Calls a tool on behalf of the Apps tab and waits for its result. `from`
+     * is "host" when the person picks the tool (as an agent would), or "view"
+     * when the rendered app asks; a view may only call tools whose
+     * _meta.ui.visibility includes "app" (default ["model", "app"]).
+     */
+    async function callForApp(name, args = {}, { from = "view", timeoutMs = 60_000 } = {}) {
+        requireClient();
+        const tool = catalogTool(name);
+        if (!tool) throw new LiveClientError("not_found", `The server doesn't list a tool named '${name}'.`);
+        const visibility = tool._meta?.ui?.visibility ?? ["model", "app"];
+        if (from === "view" && !visibility.includes("app")) {
+            feed("error", "tools/call", { from, name, rejected: `visibility ${JSON.stringify(visibility)} excludes "app"` });
+            throw new LiveClientError("forbidden", `The view can't call '${name}': its visibility is ${JSON.stringify(visibility)}.`);
+        }
+        if (from === "host" && !visibility.includes("model")) {
+            throw new LiveClientError("forbidden", `'${name}' is app-only (visibility ${JSON.stringify(visibility)}); only its view can call it.`);
+        }
+        const entry = run("tool", name, args);
+        entry.from = from === "view" ? "app" : "host";
+        const done = await waitFor(entry.id, timeoutMs);
+        if (done.status === "done" || (done.status === "error" && done.result)) return done.result;
+        if (done.status === "running" || done.status === "awaiting_input") {
+            throw new LiveClientError("timeout", `'${name}' is still ${done.status} after ${timeoutMs} ms; see run ${done.id} in the Client tab.`);
+        }
+        throw new LiveClientError(done.status === "cancelled" ? "cancelled" : "tool_failed", done.error?.message ?? `'${name}' ${done.status}.`);
+    }
+
+    /** resources/read on behalf of a rendered view, tracked as a run like its tool calls. */
+    async function readForApp(uri, { timeoutMs = 30_000 } = {}) {
+        requireClient();
+        if (typeof uri !== "string" || !uri) throw new LiveClientError("invalid_input", "uri is required.");
+        const entry = run("resource", uri);
+        entry.from = "app";
+        const done = await waitFor(entry.id, timeoutMs);
+        if (done.status === "done") return done.result;
+        throw new LiveClientError("tool_failed", done.error?.message ?? `resources/read ${uri} ${done.status}.`);
+    }
+
     function clearFeed() {
         state.feed = [];
         state.runs = state.runs.filter((r) => r.status === "running" || r.status === "awaiting_input");
@@ -519,7 +582,7 @@ export function createLiveClient({ serverUrl, onChange = () => {} }) {
         };
     }
 
-    return { connect, disconnect, refreshCatalog, run, waitFor, cancel, answer, setRoots, setLogLevel, subscribe, unsubscribe, complete, clearFeed, view };
+    return { connect, disconnect, refreshCatalog, run, waitFor, cancel, answer, setRoots, setLogLevel, subscribe, unsubscribe, complete, readApp, callForApp, readForApp, clearFeed, view };
 }
 
 const SUMMARY_TEXT_LIMIT = 2000;
